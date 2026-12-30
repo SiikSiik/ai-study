@@ -1272,22 +1272,12 @@ html:not(.is-paged) .hold {
 }
 
 /* 두 사진은 피그마처럼 비스듬히 겹쳐 놓는다. */
-.nvidia__people {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
+.nvidia__medal {
+  display: block;
   width: calc(270 * var(--u));
+  height: auto;
   margin-top: calc(28 * var(--u));
 }
-
-.nvidia__people img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-}
-
-.nvidia__people img:first-child { grid-area: 1 / 1 / 2 / 8; aspect-ratio: 1; }
-.nvidia__people img:last-child { grid-area: 1 / 6 / 2 / 13; aspect-ratio: 235 / 274; margin-top: 45%; }
 
 @media (max-width: 960px) {
   .nvidia__background { left: calc(50% - 1162 * var(--u)); } /* 냉각 팬 하나가 화면 가운데에 오게 */
@@ -1317,7 +1307,7 @@ html:not(.is-paged) .hold {
   .nvidia__history .nvidia__year { display: inline; margin-right: 8px; }
   .nvidia__history .nvidia__name { display: inline; }
   .nvidia__spec { display: none; } /* 세 칸이 한 화면에 들어오도록. 이 크기에서는 표 글자가 읽히지 않는다. */
-  .nvidia__people { width: min(40%, 15 * var(--vh)); margin-top: 6px; }
+  .nvidia__medal { width: min(40%, 15 * var(--vh)); margin-top: 6px; }
   .nvidia__meaning { padding-top: 0; }
   .nvidia__moat > article { display: block; }
 }
