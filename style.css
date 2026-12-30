@@ -1,0 +1,2846 @@
+:root {
+  --color-paper: #f4e7cd; /* 피그마 슬라이드 배경 */
+  --color-ink: #224282;   /* 피그마 본문 글자색 */
+  --color-key: #a92a2a;   /* 피그마 강조 글자색 */
+  --color-night: #2e3d5b; /* 피그마 어두운 슬라이드 배경 */
+  --color-cream: #fff7e7; /* 어두운 배경 위의 글자색 */
+  --color-warn: #ff813e;  /* 어두운 배경 위의 강조 글자색 */
+  --font-sans: "Plus Jakarta Sans", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --font-type: "American Typewriter", "Cutive", serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-mask: cubic-bezier(0.7, 0, 0.2, 1);
+  --vh: 1vh;
+}
+
+/* 휴대폰 주소창이 보일 때도 섹션이 화면에 꽉 차도록, 되는 브라우저에서는 svh를 쓴다. */
+@supports (height: 1svh) {
+  :root {
+    --vh: 1svh;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* 사이트 공통: 단어 중간에서 줄을 바꾸지 않는다. 한 줄에 안 들어가는 긴 단어만 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* 섹션 배경 그림은 섹션 경계를 넘어가도 잘리지 않는다. 모두 z-index: -1이라
+   어느 섹션의 글자보다도 뒤에 놓이고, 가두는 일은 .pages__view가 한 번만 한다. */
+.pages__view {
+  overflow: hidden;
+}
+
+.pages__track {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 모든 섹션 뒤에 한 장으로 깔리는 바탕색 */
+.pages__track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--color-paper);
+}
+
+/* 가로 넘기기: main.js가 html에 .is-paged를 붙였을 때만 켜진다.
+   .pages는 섹션 수만큼 길고, 그 안에서 화면에 붙어 있는 .pages__track이 옆으로 움직인다. */
+.is-paged {
+  scroll-snap-type: y mandatory;
+}
+
+.is-paged .intro,
+.is-paged .pages__stop {
+  scroll-snap-align: start;
+  scroll-snap-stop: always; /* 세게 스크롤해도 한 장씩만 넘어간다. */
+}
+
+/* 가로 넘기기 뒤의 이어 읽는 구간. 마지막 .pages__stop과 같은 자리에서 시작한다. */
+.is-paged .story-slot {
+  margin-top: calc(-100 * var(--vh));
+}
+
+/* 이어 읽는 구간은 끝에서 멈춰 있고, AI 소개 섹션이 그 위를 덮는다. top은 main.js가 정한다. */
+.story-slot {
+  position: sticky;
+}
+
+main .tools {
+  position: relative;
+  z-index: 1;
+  /* 덮으며 올라오는 것이 보이도록 윗모서리를 둥글게 한다. */
+  border-radius: max(28px, 64 * var(--u)) max(28px, 64 * var(--u)) 0 0;
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.14);
+}
+
+.story.is-entering {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.is-paged.is-flowing {
+  scroll-snap-type: none;
+}
+
+.is-paged .pages {
+  position: relative;
+}
+
+.is-paged .pages__stop {
+  height: calc(100 * var(--vh));
+}
+
+.is-paged .pages__view {
+  position: sticky;
+  top: 0;
+  height: calc(100 * var(--vh));
+  /* 스냅 지점(.pages__stop)과 같은 자리에 겹쳐 놓는다. */
+  margin-bottom: calc(-100 * var(--vh));
+}
+
+.is-paged .pages__track {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+
+.is-paged .pages__track::before {
+  right: auto;
+  width: calc(var(--pages) * 100%);
+}
+
+.is-paged .pages__track > section {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+/* 공통 규칙: 모든 섹션의 높이는 화면 한 장(100vh)이다.
+   내용이 그 안에 들어오게 만든다. min-height라서 아주 작은 화면에서도 글이 잘리지는 않는다. */
+main section {
+  position: relative;
+  min-height: calc(100 * var(--vh));
+}
+
+/* ---------- 인트로 ---------- */
+
+.intro {
+  /* 피그마 1920×1080 화면을 기준으로 한 배율. 작은 화면에서는 0.6까지만 줄어든다. */
+  --u: max(0.6px, min(100vw / 1920, 100vh / 1080));
+
+  overflow: hidden;
+  background: #05070b;
+}
+
+/* 피그마의 image 1: 1920×1080 화면 안에 2288×1287, 위치 (-203, -104).
+   이 확대 덕분에 영상 오른쪽 아래의 별 모양 워터마크가 화면 밖으로 나간다. */
+.intro__scene {
+  position: absolute;
+  left: calc(-203 / 1920 * 100%);
+  top: calc(-104 / 1080 * 100%);
+  width: calc(2288 / 1920 * 100%);
+  height: calc(1287 / 1080 * 100%);
+}
+
+.intro__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* 흰색 디더링 점 패턴. 그리는 규칙은 main.js, 진하기는 여기 opacity로 조절한다. */
+.intro__pattern {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0.22;
+  /* 로고와 문구가 점에 묻히지 않게 그 뒤쪽만 옅게 한다. */
+  --fade: radial-gradient(ellipse calc(330 * var(--u)) calc(230 * var(--u)) at 50% 47%, rgb(0 0 0 / 0.12) 45%, #000 100%);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* 로고와 문구 묶음: 피그마에서 로고 윗변 y=386, 문구 y=601 */
+.intro__content {
+  position: absolute;
+  top: calc(50% - 155 * var(--u));
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  text-align: center;
+}
+
+.intro__logo {
+  line-height: 0;
+}
+
+.intro__logo svg {
+  overflow: visible;
+  width: calc(193.08 * var(--u));
+  height: auto;
+}
+
+/* 로고 라인: 글자 몸통 → a 안쪽 → i의 점 순서로 펜으로 그리듯 나타난다. */
+.intro__line {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 4.4;
+  stroke-linejoin: round;
+  animation: draw var(--time) cubic-bezier(0.6, 0, 0.3, 1) var(--delay) backwards;
+}
+
+.intro__line--body { --time: 2.6s; --delay: 0.4s; }
+.intro__line--bowl { --time: 1.1s; --delay: 1.7s; }
+.intro__line--dot  { --time: 0.8s; --delay: 2.5s; }
+
+.intro__tagline {
+  margin-top: calc(39.3 * var(--u));
+  font-size: calc(40 * var(--u));
+  line-height: 1.25;
+  white-space: nowrap;
+  opacity: 0.96;
+  filter: url(#paper-grain);
+  animation: rise 1.6s var(--ease-out) 2.9s backwards;
+}
+
+/* 각 선의 길이는 pathLength="1"로 맞춰 두었다. */
+@keyframes draw {
+  from {
+    stroke-dasharray: 1 1.02;
+    stroke-dashoffset: 1.01;
+  }
+  to {
+    stroke-dasharray: 1 1.02;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 인트로가 화면 밖에 있는 동안. 돌아와서 이 클래스가 떨어지면 처음부터 다시 그려진다. */
+.intro.is-away .intro__line,
+.intro.is-away .intro__tagline {
+  animation: none;
+  visibility: hidden;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(28 * var(--u)));
+  }
+}
+
+/* ---------- 베이지 섹션 공통 ---------- */
+
+.sheet {
+  /* 피그마 1920×1080 화면을 비율대로 줄여 화면 한가운데에 놓는다.
+     --x, --y는 그 화면의 왼쪽 위 모서리 위치. */
+  --u: max(0.5px, min(100vw / 1920, 100 * var(--vh) / 1080));
+  --x: calc(50% - 960 * var(--u));
+  --y: max(-60 * var(--u), 50 * var(--vh) - 540 * var(--u));
+
+  padding: calc(var(--y) + 105 * var(--u)) calc(var(--x) + 124 * var(--u)) calc(40 * var(--u));
+}
+
+.sheet__background {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+  height: auto;
+  opacity: var(--fade, 1); /* main.js가 data-fade에 따라 바꾼다. */
+  pointer-events: none;
+}
+
+/* 여러 장이 함께 쓰는 타이틀. 첫 장의 것이 화면에 멈춰 있고 나머지는 숨긴다. */
+.sheet > header[data-pin] {
+  position: relative;
+  z-index: 1;
+}
+
+.is-paged .sheet > header.is-covered {
+  visibility: hidden;
+}
+
+.sheet__label {
+  font-family: var(--font-type);
+  font-size: calc(24 * var(--u));
+  line-height: calc(28 * var(--u));
+}
+
+.sheet__title {
+  margin-top: calc(8 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.sheet__columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(24 * var(--u));
+}
+
+/* 공통 규칙: 본문은 24px에 투명도 0.87, 타이틀과 본문 사이도 24px (1920 화면 기준).
+   화면이 작아지면 함께 줄어들되, 글자는 16px 밑으로 내려가지 않는다. */
+.sheet__text {
+  margin-top: calc(24 * var(--u));
+  font-size: clamp(16px, 28 * var(--u), 28px); /* 1920×1080보다 큰 화면에서도 28px */
+  line-height: 1.4;
+  opacity: 0.87;
+  text-wrap: balance; /* 마지막 줄에 한 단어만 남지 않게 */
+}
+
+/* 스크롤 등장: main.js가 .will-reveal로 숨겨 두었다가, 화면에 들어오면 .is-visible을 붙인다.
+   화면 밖으로 나가면 .is-visible을 떼어, 다음에 들어올 때 처음부터 다시 나온다.
+   --start는 칸마다 기다리는 시간, --after는 칸 안에서 첫 줄 다음이 나타나기까지의 시간. */
+.reveal { --start: 0s; --after: 0.25s; }
+.reveal:nth-child(2) { --start: 0.55s; }
+.reveal:nth-child(3) { --start: 1.1s; }
+
+.reveal.will-reveal:not(.is-visible) > * {
+  opacity: 0;
+}
+
+.reveal.is-visible > * {
+  animation: rise 1.2s var(--ease-out) calc(var(--start) + var(--after)) backwards;
+}
+
+.reveal.is-visible > :first-child {
+  animation-delay: var(--start);
+}
+
+/* 드래그하듯 칠해지는 마킹: 글이 떠오른 뒤 본문색 면이 왼쪽에서 밀려오고, 지나간 글자는 흰색이 된다.
+   아래부터 본문색 면, 본문색 글자, 흰 글자의 세 겹이고 면과 흰 글자의 너비만 함께 늘린다.
+   줄이 바뀌어도 한 줄로 이어 놓은 것처럼 차례로 칠해진다. */
+.mark {
+  --dur: 0.45s;
+  --wait: 0s;
+  background-image:
+    linear-gradient(#fff, #fff),
+    linear-gradient(var(--color-ink), var(--color-ink)),
+    linear-gradient(var(--color-ink), var(--color-ink));
+  background-repeat: no-repeat;
+  background-size: 0 100%, 100% 100%, 0 100%;
+  -webkit-background-clip: text, text, border-box;
+  background-clip: text, text, border-box;
+  -webkit-text-fill-color: transparent;
+}
+
+.mark ~ .mark {
+  --dur: 0.8s;
+  --wait: 0.6s; /* 앞의 마킹이 끝나고 잠깐 쉰 뒤 */
+}
+
+.reveal.is-visible .mark {
+  animation: mark var(--dur) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--start) + 0.8s + var(--wait)) forwards;
+}
+
+/* 강조 문장: 본문색 글 위로 강조색 면이 지나간다. 여러 줄이라 더 천천히. */
+.mark.mark--warn {
+  --dur: 1.4s;
+  background-image:
+    linear-gradient(#fff, #fff),
+    linear-gradient(color-mix(in srgb, currentColor 87%, transparent), color-mix(in srgb, currentColor 87%, transparent)),
+    linear-gradient(var(--color-warn), var(--color-warn));
+}
+
+@keyframes mark {
+  to { background-size: 100% 100%, 100% 100%, 100% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark { background-size: 100% 100%, 100% 100%, 100% 100%; }
+}
+
+/* 세 칸이 비좁아지는 너비부터는 세로로 쌓고, 한 화면 안에서 고르게 나눈다. */
+@media (max-width: 960px) {
+  .sheet {
+    --u: 0.625px;
+    --x: 0px;
+    --y: 0px;
+
+    display: flex;
+    flex-direction: column;
+    padding: clamp(32px, 7 * var(--vh), 72px) 24px clamp(20px, 4 * var(--vh), 48px);
+  }
+
+  .sheet__columns {
+    flex: 1;
+    grid-template-columns: 1fr;
+    align-content: space-evenly;
+    gap: 16px;
+  }
+
+  .sheet .sheet__columns {
+    margin-top: 12px;
+  }
+
+  .sheet__text {
+    margin-top: clamp(8px, 2.2 * var(--vh), 24px);
+    font-size: clamp(14px, 1.9 * var(--vh), 24px);
+  }
+}
+
+/* ---------- 뉴런 ---------- */
+
+.neuron__background {
+  left: calc(var(--x) - 263 * var(--u));
+  top: calc(var(--y) - 452 * var(--u)); /* 피그마는 -532. 요청으로 80 내림 */
+  width: calc(2336 * var(--u));
+  opacity: calc(0.64 * var(--fade, 1));
+  mix-blend-mode: hard-light;
+  clip-path: inset(0 0 9.2% 0); /* 원본 오른쪽 아래의 별 모양 워터마크를 가린다. */
+}
+
+.neuron__background img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 기호로 다시 그린 그림 (glyphs.js) */
+.has-glyphs {
+  opacity: var(--fade, 1);
+  mix-blend-mode: normal;
+}
+
+.has-glyphs img {
+  opacity: var(--art, 0); /* 기호 밑에 옅게 깔리는 원래 그림. 0이면 안 보인다. */
+}
+
+.has-glyphs canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.neuron__timeline {
+  margin-top: calc(70 * var(--u));
+}
+
+.era {
+  --after: 0.6s; /* 연도 → 사진 → 설명 */
+  position: relative;
+}
+
+/* 앞 사진이 거의 다 열린 뒤에 다음 사진이 열리도록 칸 사이를 넉넉히 벌린다. */
+.era:nth-child(2) { --start: 1s; }
+.era:nth-child(3) { --start: 2s; }
+
+.era__year {
+  font-family: var(--font-type);
+  font-size: calc(116 * var(--u));
+  line-height: calc(134 * var(--u));
+}
+
+/* 피그마처럼 연도 숫자의 끝자락에 살짝 겹쳐 놓는다. */
+.era__photo {
+  position: absolute;
+  left: calc(231 * var(--u));
+  top: calc(77 * var(--u));
+  width: calc(263 * var(--u));
+  height: calc(326 * var(--u));
+  margin: 0;
+  overflow: hidden;
+}
+
+.era__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.era:nth-child(2) .era__photo {
+  left: calc(210 * var(--u));
+}
+
+.era.is-visible > .era__photo {
+  animation: unveil 1.4s var(--ease-mask) calc(var(--start) + 0.35s) backwards;
+}
+
+/* 마스크가 열리는 동안 안쪽 사진은 살짝 확대된 상태에서 제자리로 돌아온다. */
+.era.is-visible .era__photo img {
+  animation: settle 2s var(--ease-out) calc(var(--start) + 0.35s) backwards;
+}
+
+.era__name {
+  margin-top: calc(348 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* 위에서 아래로 열리는 마스크 */
+@keyframes unveil {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.3);
+  }
+}
+
+@media (max-width: 960px) {
+  .era__year {
+    font-size: clamp(38px, 6.6 * var(--vh), 72px);
+    line-height: 1.15;
+  }
+
+  /* 연도 옆 오른쪽 끝에 작게 둔다. */
+  .era:nth-child(n) .era__photo {
+    left: auto;
+    right: 0;
+    top: 0;
+    width: auto;
+    height: clamp(92px, 16 * var(--vh), 190px);
+    aspect-ratio: 263 / 326;
+  }
+
+  .era__name {
+    margin-top: 6px;
+    font-size: clamp(16px, 2.2 * var(--vh), 24px);
+  }
+}
+
+/* ---------- 기억 (헵의 규칙) ---------- */
+
+.memory__background {
+  /* 얼굴이 화면을 채운다. 머리 위와 목 아래는 일부러 화면 밖으로 보낸다.
+     세로로 긴 창에서도 머리가 잘리도록 위치는 화면 위쪽 끝에서 잰다. */
+  --w: max(1180 * var(--u), 86 * var(--vh));
+
+  left: calc(var(--x) + 700 * var(--u));
+  top: calc(var(--w) * -0.164);
+  width: calc(var(--w));
+  aspect-ratio: 720 / 1022;
+}
+
+.memory__background img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.memory__examples {
+  margin-top: calc(276 * var(--u));
+}
+
+/* 피그마 3번 슬라이드의 그림 세 장. 각 칸을 기준으로 놓아서,
+   화면이 좁아 본문이 한 줄 늘어도 아래 그림은 글과 겹치지 않고 밀려난다. */
+.example {
+  --after: 0.5s; /* 제목 → 그림·설명 */
+  position: relative;
+}
+
+.example__photo {
+  display: grid;
+  margin: 0;
+  overflow: hidden;
+}
+
+.example__photo :is(img, canvas) {
+  grid-area: 1 / 1; /* 원본과 열화상을 같은 자리에 겹친다. */
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 마우스를 올리면(터치 화면은 누르면) 열화상으로 바뀐다. 그림은 tools/thermal.swift로 만든다. */
+.example__thermal {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.example__photo:is(:hover, :focus) .example__thermal {
+  opacity: 1;
+}
+
+.example__photo :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.example__photo--bike {
+  width: calc(393 * var(--u));
+  height: calc(393 * var(--u));
+  margin-top: calc(22 * var(--u));
+}
+
+.example__photo--scent {
+  width: calc(290 * var(--u));
+  height: calc(388 * var(--u));
+  margin: calc(88 * var(--u)) 0 0 calc(189 * var(--u));
+}
+
+.example__photo--forget {
+  position: absolute;
+  left: calc(157 * var(--u));
+  top: calc(-386 * var(--u));
+  width: calc(276 * var(--u));
+  height: calc(368 * var(--u));
+}
+
+.example.is-visible > .example__photo {
+  animation: unveil 1.4s var(--ease-mask) calc(var(--start) + 0.35s) backwards;
+}
+
+.example.is-visible .example__photo img {
+  animation: settle 2s var(--ease-out) calc(var(--start) + 0.35s) backwards;
+}
+
+.example__name {
+  font-size: calc(64 * var(--u));
+  font-weight: 600;
+  line-height: calc(81 * var(--u));
+}
+
+@media (max-width: 960px) {
+  /* 옆얼굴이 보이게 왼쪽에 맞추고, 머리 위와 뒷머리, 가슴은 화면 밖으로 보낸다. */
+  .memory__background {
+    --w: 90 * var(--vh);
+
+    top: calc(-8 * var(--vh));
+    left: max(-3vw, 50% - var(--w) / 2);
+    width: calc(var(--w));
+  }
+
+  /* 글 오른쪽에 작게 둔다. */
+  .example {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr 1fr; /* 그림이 더 높아도 제목과 본문은 붙어 있게 */
+    column-gap: 16px;
+    align-content: center;
+  }
+
+  .example > :not(figure) {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .example > h3 {
+    align-self: end;
+  }
+
+  .example > .example__photo {
+    position: static;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: clamp(88px, 14 * var(--vh), 200px);
+    height: auto;
+    aspect-ratio: 3 / 4;
+    margin: 0;
+  }
+
+  .example > .example__photo--bike {
+    aspect-ratio: 1;
+  }
+
+  .example__name {
+    font-size: clamp(28px, 4.8 * var(--vh), 48px);
+    line-height: 1.25;
+  }
+}
+
+/* ---------- 학습 ---------- */
+
+/* 꽃과 떨어지는 꽃잎이 지나는 자리만 덮는다. 꽃의 크기와 자리는 bloom.js의 size, centerX, centerY에서 정한다. */
+.learning__background {
+  inset: 0 2% 0 18%;
+}
+
+.learning__steps {
+  grid-template-columns: repeat(2, 1fr);
+  row-gap: calc(84 * var(--u));
+  margin-top: calc(92 * var(--u));
+}
+
+.step:nth-child(2) { --start: 0.3s; }
+.step:nth-child(3) { --start: 0.6s; }
+.step:nth-child(4) { --start: 0.9s; }
+.step:nth-child(5) { --start: 1.2s; }
+
+.step--key {
+  color: var(--color-key);
+}
+
+.step__number {
+  font-family: var(--font-type);
+  font-size: calc(48 * var(--u));
+  line-height: calc(56 * var(--u));
+}
+
+.step__name {
+  margin-top: calc(8 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* 넓은 화면에서도 그림이 잘리지 않게, 글 아래 남는 높이 안에 맞춘다. */
+@media (min-width: 961px) {
+  .learning {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(20 * var(--u));
+  }
+
+  .learning__steps {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    row-gap: calc(60 * var(--u));
+    margin-top: calc(64 * var(--u));
+  }
+
+  .learning .network {
+    position: relative;
+    min-height: 0;
+  }
+
+  .learning .network > :is(.net, img) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left top;
+  }
+}
+
+.network {
+  --start: 1.5s;
+  width: calc(900 * var(--u)); /* 높이가 모자라면 이보다 작게, 왼쪽 위에 붙는다. */
+  margin: calc(-53 * var(--u)) 0 0;
+}
+
+.network img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: url(#ink);
+}
+
+/* main.js가 그리는 신경망. 기본 상태가 완성된 그림이고, 움직임은 .is-visible일 때만 붙는다. */
+.net {
+  --step: 0.55s;  /* 한 층에서 다음 층으로 넘어가는 시간 */
+  --hop: 0.45s;   /* 신호가 한 층을 건너는 시간 */
+  --cycle: 15.6s; /* 순전파와 역전파 세 번이 한 바퀴 도는 시간 */
+
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-ink);
+}
+
+.net__line {
+  stroke-width: 0.8;
+  stroke-opacity: 0.42; /* 옅게 두어야 그 위로 흐르는 신호가 보인다. */
+  stroke-dasharray: 1;
+}
+
+.net__heads {
+  stroke-width: 0.8;
+  stroke-opacity: 0.55;
+}
+
+.net__node {
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.net__label {
+  fill: var(--color-ink);
+  stroke: none;
+  font-family: var(--font-type);
+  font-size: 17px;
+  text-anchor: middle;
+}
+
+.net__path {
+  stroke: #fff; /* 마스크라서 흰색은 "보이게 한다"는 뜻이다. */
+  stroke-width: 2.4;
+}
+
+.net__flow,
+.net__spark {
+  stroke: none;
+  opacity: 0;
+}
+
+.network.is-visible > .net {
+  animation: none;
+}
+
+/* 원이 톡 나타나고, 거기서 선이 뻗어 다음 층에 닿으면 그 층의 원이 나타난다. */
+.network.is-visible .net__node {
+  animation: net-pop 0.5s var(--ease-out) calc(var(--start) + var(--layer) * var(--step) + var(--order) * 0.025s) backwards;
+}
+
+.network.is-visible .net__line {
+  animation: net-link 0.5s ease-in-out calc(var(--start) + var(--layer) * var(--step) + 0.15s + var(--order) * 0.025s) backwards;
+}
+
+.network.is-visible .net__heads {
+  animation: net-show 0.3s linear calc(var(--start) + var(--layer) * var(--step) + 0.6s) backwards;
+}
+
+.network.is-visible .net__label {
+  animation: net-show 0.5s linear calc(var(--start) + var(--layer) * var(--step)) backwards;
+}
+
+/* 다 이어진 뒤 순전파(파랑)와 역전파(빨강)가 번갈아 계속 흐른다. */
+.network.is-visible :is(.net__flow, .net__spark) {
+  --turn-start: calc(var(--start) + 3.4s + var(--turn) * var(--cycle) / 3);
+  --back-start: calc(var(--turn-start) + 5.6 * var(--hop)); /* 답이 나오고 한숨 쉰 뒤 */
+}
+
+.network.is-visible .net__flow--go {
+  animation: net-flow var(--cycle) linear calc(var(--turn-start) + var(--layer) * var(--hop)) infinite;
+}
+
+.network.is-visible .net__spark--go {
+  animation: net-spark var(--cycle) linear calc(var(--turn-start) + var(--layer) * var(--hop)) infinite;
+}
+
+.network.is-visible .net__flow--back {
+  animation: net-flow var(--cycle) linear calc(var(--back-start) + (3 - var(--layer)) * var(--hop)) infinite;
+}
+
+.network.is-visible .net__spark--back {
+  animation: net-spark var(--cycle) linear calc(var(--back-start) + (4 - var(--layer)) * var(--hop)) infinite;
+}
+
+@keyframes net-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes net-link {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes net-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes net-spark {
+  0% { opacity: 0; }
+  0.8% { opacity: 1; }
+  2.4% { opacity: 1; }
+  6.5%, 100% { opacity: 0; }
+}
+
+/* 띠의 앞머리가 --hop 만에 다음 층에 닿고, 꼬리가 뒤따라 빠져나간다. */
+@keyframes net-flow {
+  0% { opacity: 1; transform: translateX(var(--from)); }
+  5.5% { opacity: 1; transform: translateX(var(--to)); }
+  5.51%, 100% { opacity: 0; transform: translateX(var(--to)); }
+}
+
+/* 스크립트가 꺼져 있을 때 보이는 원래 이미지 */
+.network.is-visible > img {
+  animation: unfold 1.6s var(--ease-mask) var(--start) backwards;
+}
+
+@keyframes unfold {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 960px) {
+  .learning__background {
+    inset: 0;
+  }
+
+  .learning__steps {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+
+  /* 번호를 왼쪽에 두어 높이를 아낀다. */
+  .step {
+    display: grid;
+    grid-template-columns: clamp(32px, 5 * var(--vh), 52px) 1fr;
+    align-items: baseline;
+  }
+
+  .step__number {
+    font-size: clamp(24px, 3.8 * var(--vh), 40px);
+    line-height: 1;
+  }
+
+  .step__name {
+    margin-top: 0;
+    font-size: clamp(16px, 2.2 * var(--vh), 24px);
+  }
+
+  .step .sheet__text {
+    grid-column: 2;
+    margin-top: clamp(4px, 1 * var(--vh), 12px);
+  }
+
+  .network {
+    width: auto;
+    margin: 0;
+  }
+
+  .net__label {
+    font-size: 21px;
+  }
+
+  .net__path {
+    stroke-width: 3;
+  }
+
+  .network :is(img, .net) {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 823 / 410;
+    height: clamp(84px, 18 * var(--vh), 240px);
+    object-fit: contain;
+    object-position: left;
+  }
+}
+
+/* ---------- 트랜스포머 (두 장) ---------- */
+
+.transformer__background {
+  left: calc(var(--x) + 170 * var(--u));
+  top: calc(var(--y) - 230 * var(--u));
+  width: calc(1940 * var(--u));
+  opacity: calc(0.8 * var(--fade, 1));
+  scale: -1 1; /* 피그마에서 좌우로 뒤집혀 있다. */
+  /* 원본 오른쪽 아래의 별 모양 워터마크를 가린다. */
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 90% 84%, 90% 100%, 0 100%);
+}
+
+.transformer__background img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.transformer__background.has-glyphs {
+  opacity: var(--fade, 1);
+}
+
+.transformer .sheet__text {
+  text-wrap: pretty;
+}
+
+.transformer__name {
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.transformer__compare {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: calc(24 * var(--u));
+  margin: calc(64 * var(--u)) 0 0 calc(452 * var(--u));
+}
+
+.transformer__compare > .reveal:nth-child(1) { --start: 0.4s; }
+.transformer__compare > .reveal:nth-child(2) { --start: 0.8s; }
+
+/* 피그마에서는 아래가 화면 끝에 잘린다. 비교 글을 옆으로 나란히 놓아 전체가 보이게 했다. */
+.transformer__diagram {
+  width: calc(872 * var(--u));
+  margin: calc(28 * var(--u)) 0 0 calc(452 * var(--u));
+  /* 오른쪽 아래 표기 칸(논문과 무관한 회사 이름)과 워터마크만 도려내고 바깥 테두리는 남긴다. */
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    72.2% 82.6%, 97.8% 82.6%, 97.8% 96.1%, 72.2% 96.1%, 72.2% 82.6%);
+}
+
+.transformer__diagram.reveal { --start: 1.3s; }
+
+.transformer__diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: url(#tint-ink); /* 흰 선 그림을 글자색으로 칠한다. */
+}
+
+.transformer__diagram.is-visible > img {
+  animation: unveil 1.6s var(--ease-mask) var(--start) backwards;
+}
+
+.transformer__quote {
+  margin: calc(59 * var(--u)) 0 0;
+  font-size: calc(80 * var(--u));
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.transformer__quote p + p {
+  padding-left: 0.42em; /* 따옴표 너비만큼 들여 첫 글자를 맞춘다. */
+}
+
+.transformer__how,
+.transformer__why {
+  margin-left: calc(452 * var(--u));
+}
+
+.transformer__how { margin-top: calc(34 * var(--u)); }
+.transformer__why { margin-top: calc(76 * var(--u)); }
+.transformer__how.reveal { --start: 0.7s; }
+.transformer__why.reveal { --start: 1.2s; }
+
+.transformer ol.sheet__text {
+  margin-bottom: 0;
+  padding-left: 1.5em;
+}
+
+@media (max-width: 960px) {
+  .transformer__background {
+    left: calc(-24px - 209 * var(--u)); /* 물고기를 살짝 왼쪽으로 */
+    margin-top: 48px; /* 살짝 아래로 */
+  }
+
+  .transformer__content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .transformer__content br {
+    display: none;
+  }
+
+  .transformer__content > *,
+  .transformer__content > .reveal {
+    margin: 0;
+  }
+
+  .transformer__intro .sheet__text,
+  .transformer__how .sheet__text {
+    margin-top: 0;
+  }
+
+  .transformer .sheet__text {
+    font-size: clamp(13px, 1.8 * var(--vh), 22px);
+  }
+
+  .transformer__compare {
+    grid-template-columns: 1fr;
+    gap: clamp(12px, 3 * var(--vh), 32px);
+  }
+
+  .transformer__name {
+    font-size: clamp(16px, 2.2 * var(--vh), 24px);
+  }
+
+  .transformer__diagram {
+    width: min(100%, 48 * var(--vh));
+  }
+
+  .transformer__quote {
+    font-size: min(6.2vw, 5 * var(--vh));
+  }
+}
+
+/* ---------- 엔비디아 ---------- */
+
+.nvidia__background {
+  left: calc(var(--x) - 590 * var(--u)); /* 정면도를 화면 가운데에 크게 두고, 나머지 도면은 잘려도 된다. */
+  top: calc(var(--y) - 90 * var(--u));
+  width: calc(3100 * var(--u));
+  opacity: calc(0.7 * var(--fade, 1));
+  /* 원본 오른쪽 아래의 별 모양 워터마크를 가린다. */
+  clip-path: polygon(0 0, 100% 0, 100% 89%, 93% 89%, 93% 100%, 0 100%);
+}
+
+.nvidia__background img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.nvidia__background.has-glyphs { opacity: var(--fade, 1); }
+
+.nvidia__lead { margin-top: calc(160 * var(--u)); font-weight: 700; }
+.nvidia__lead .sheet__text { font-size: max(17px, 32 * var(--u)); }
+
+.nvidia__chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: calc(24 * var(--u));
+  margin-top: calc(160 * var(--u));
+}
+
+.nvidia__chips > .reveal:nth-child(1) { --start: 0.5s; }
+.nvidia__chips > .reveal:nth-child(2) { --start: 1s; }
+
+.nvidia__year {
+  font-family: var(--font-type);
+  font-size: calc(48 * var(--u));
+  line-height: 1.2;
+}
+
+.nvidia__name {
+  font-size: calc(32 * var(--u));
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.nvidia .sheet__text { text-wrap: pretty; }
+
+.nvidia__year + .nvidia__name { margin-top: calc(8 * var(--u)); }
+.nvidia__name + .sheet__text { margin-top: calc(32 * var(--u)); }
+
+.nvidia__history,
+.nvidia__moat {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: start;
+  gap: calc(64 * var(--u));
+  margin-top: calc(130 * var(--u));
+}
+
+.nvidia__history { margin-top: calc(90 * var(--u)); }
+.nvidia__history > :nth-child(3) { --start: 1.1s; }
+
+/* 앞 칸의 연도만큼 내려 "왜 중요할까?"를 "알렉스넷"과 같은 줄에 둔다. */
+.nvidia__meaning { padding-top: calc(66 * var(--u)); }
+
+/* 생태계 한 화면: 제목 아래에 세 항목을 나란히 놓는다. */
+.nvidia__moat { grid-template-columns: 1fr; }
+
+.nvidia__moat > article {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: calc(64 * var(--u));
+}
+
+.nvidia__moat .nvidia__year,
+.nvidia__moat .nvidia__name { grid-column: 1 / -1; }
+.nvidia__moat .nvidia__name + .sheet__text,
+.nvidia__moat .sheet__text { margin-top: calc(32 * var(--u)); }
+
+.nvidia__spec {
+  position: relative;
+  margin: calc(48 * var(--u)) 0 0;
+}
+
+.nvidia__spec img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* CUDA cores 줄의 동그라미. 글이 나타난 뒤 선이 경로를 따라 자라난다(트림 패스). 위치는 피그마의 표 크기(630 × 331) 대비. */
+.nvidia__circle {
+  position: absolute;
+  left: 10.4%;
+  top: 17.07%;
+  width: 69.84%;
+  overflow: visible;
+}
+
+.nvidia__circle path {
+  stroke: #ff1c1c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2; /* pathLength="1"이라 1이 선 전체 길이다. */
+  stroke-dashoffset: 1.02;
+}
+
+.reveal.is-visible .nvidia__circle path {
+  animation: trim 1.8s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--start, 0s) + 0.9s) forwards;
+}
+
+@keyframes trim {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nvidia__circle path { stroke-dashoffset: 0; animation: none; }
+}
+
+/* 두 사진은 피그마처럼 비스듬히 겹쳐 놓는다. */
+.nvidia__people {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  width: calc(270 * var(--u));
+  margin-top: calc(28 * var(--u));
+}
+
+.nvidia__people img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.nvidia__people img:first-child { grid-area: 1 / 1 / 2 / 8; aspect-ratio: 1; }
+.nvidia__people img:last-child { grid-area: 1 / 6 / 2 / 13; aspect-ratio: 235 / 274; margin-top: 45%; }
+
+@media (max-width: 960px) {
+  .nvidia__background { left: calc(50% - 1162 * var(--u)); } /* 냉각 팬 하나가 화면 가운데에 오게 */
+
+  .nvidia__lead { margin-top: auto; }
+
+  .nvidia__chips,
+  .nvidia__history,
+  .nvidia__moat {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    align-content: space-evenly;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .nvidia__year { font-size: clamp(20px, 3.4 * var(--vh), 40px); }
+  .nvidia__name,
+  .nvidia__lead .sheet__text { font-size: clamp(16px, 2.3 * var(--vh), 26px); }
+  .nvidia .sheet__text br { display: none; }
+  .nvidia .sheet__text strong + br { display: initial; }
+
+  .nvidia__name + .sheet__text,
+  .nvidia .sheet__text { margin-top: clamp(4px, 1 * var(--vh), 12px); }
+
+  .nvidia__history .nvidia__year { display: inline; margin-right: 8px; }
+  .nvidia__history .nvidia__name { display: inline; }
+  .nvidia__spec { display: none; } /* 세 칸이 한 화면에 들어오도록. 이 크기에서는 표 글자가 읽히지 않는다. */
+  .nvidia__people { width: min(40%, 15 * var(--vh)); margin-top: 6px; }
+  .nvidia__meaning { padding-top: 0; }
+  .nvidia__moat > article { display: block; }
+}
+
+/* ---------- 앤트로피와 오픈에이아이 (어두운 다섯 장) ---------- */
+
+.sheet--dark {
+  color: var(--color-cream);
+}
+
+.story {
+  --u: max(0.5px, min(100vw / 1920, 100 * var(--vh) / 1080));
+  --x: calc(50% - 960 * var(--u));
+  --y: max(-60 * var(--u), 50 * var(--vh) - 540 * var(--u));
+
+  position: relative;
+  isolation: isolate;
+  color: var(--color-cream);
+  background: var(--color-night);
+}
+
+/* 장마다 끊지 않는 구간이라, 한 화면 높이를 지키지 않고 글 길이만큼 차지한다. */
+main .story section {
+  min-height: 0;
+}
+
+/* 주제(1, 2, 3, now) 사이 간격은 어디서나 --topic-gap으로 같다. 장이 바뀌는 곳은 아래 여백이,
+   한 장 안에서는 .lesson끼리의 여백이 그 간격을 만든다. */
+.story {
+  --topic-gap: calc(188 * var(--u));
+}
+
+.story .sheet {
+  padding-top: 0;
+  padding-bottom: var(--topic-gap);
+}
+
+.story .lesson + .lesson {
+  margin-top: calc(var(--topic-gap) - 72 * var(--u));
+}
+
+/* 앤트로피에서 오픈에이아이로 넘어가는 곳은 주제 사이보다 넓게 띄운다. 모바일은 아래에서 다시 정한다. */
+.story .sheet.training--constitution {
+  padding-bottom: calc(480 * var(--u));
+}
+
+/* 덮이기 전에 마지막 글 아래로 여백을 넉넉히 둔다. */
+.story .sheet.training--instruct {
+  padding-bottom: calc(400 * var(--u));
+}
+
+.story__header {
+  padding: calc(var(--y) + 105 * var(--u)) calc(var(--x) + 124 * var(--u)) calc(92 * var(--u));
+}
+
+.story .lessons {
+  margin-top: 0;
+}
+
+/* GPT-1~3 설명은 위 주제와 같은 들여쓰기와 제목 크기를 쓴다. 표에 이어지는 같은 주제라 간격도 좁다. */
+.story .training--scale {
+  padding-bottom: calc(72 * var(--u));
+}
+
+.story .findings {
+  margin-top: 0;
+  margin-left: calc(112 * var(--u));
+}
+
+.story .finding__name {
+  font-size: calc(32 * var(--u));
+  line-height: 1.25;
+}
+
+.story .conclusion {
+  margin-left: calc(112 * var(--u));
+}
+
+.story .reveal {
+  --start: 0s;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip; /* hidden이면 안의 sticky가 동작하지 않는다. */
+  pointer-events: none;
+}
+
+.backdrop__view {
+  position: sticky;
+  top: 0;
+  height: calc(100 * var(--vh));
+  overflow: hidden;
+}
+
+.backdrop__art {
+  position: absolute;
+  left: calc(50% - 723 * var(--u));
+  top: calc(-3 * var(--u));
+  width: calc(2361 * var(--u));
+  max-width: none;
+  height: auto;
+  filter: brightness(0.42); /* 흰 선을 피그마의 #6b6b6b로 */
+  clip-path: inset(0 8% 0 0); /* 원본 오른쪽 아래의 별 모양 워터마크를 가린다. */
+  will-change: translate;
+}
+
+.backdrop__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 기호로 그렸을 때는 필터 대신 진하기로 낮춘다. 큰 캔버스에 필터를 걸면 무겁다. */
+.backdrop__art.has-glyphs {
+  filter: none;
+  opacity: 0.45;
+}
+
+.lessons {
+  display: flex;
+  flex-direction: column;
+  gap: calc(72 * var(--u));
+  margin-top: calc(92 * var(--u));
+}
+
+.company {
+  margin-bottom: calc(-24 * var(--u));
+}
+
+.company img {
+  display: block;
+  width: calc(156 * var(--u));
+  height: calc(156 * var(--u));
+  padding: calc(23 * var(--u));
+  border-radius: calc(40 * var(--u));
+  background: #fff;
+}
+
+/* 흰 로고에 주황 바탕. 원본 로고가 주황색이라 필터로 희게 바꾸고, 바탕은 따로 깐다. */
+.company--anthropic img {
+  background: none;
+  filter: brightness(0) invert(1);
+}
+
+.company {
+  position: relative;
+  isolation: isolate;
+  width: calc(156 * var(--u));
+  border-radius: calc(40 * var(--u));
+}
+
+/* 바탕과 로고가 함께 나타나도록 안쪽 대신 통째로 움직인다. */
+.company.will-reveal:not(.is-visible) {
+  visibility: hidden;
+}
+
+.company.is-visible {
+  animation: rise 1.2s var(--ease-out) var(--start) backwards;
+}
+
+.company.reveal.is-visible > img {
+  animation: none;
+}
+
+.company--anthropic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #d97757;
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: calc(112 * var(--u)) 1fr;
+  align-items: start; /* 번호와 제목의 윗선을 맞춘다. */
+}
+
+.lesson__number {
+  font-family: var(--font-type);
+  font-size: calc(48 * var(--u));
+  line-height: 1;
+}
+
+.lesson__name {
+  font-size: calc(32 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.lesson__term {
+  font-family: var(--font-type);
+}
+
+.lesson__body {
+  grid-column: 2;
+}
+
+.training .sheet__text {
+  text-wrap: pretty;
+}
+
+/* 소문자 now는 숫자보다 낮게 시작하므로 끌어올려 제목 윗선에 맞춘다. */
+.lesson__number--word {
+  margin-top: -0.175em;
+}
+
+.training ol.sheet__text {
+  margin-bottom: 0;
+  padding-left: 1.5em;
+}
+
+/* 처음에는 본문색이고, 마킹(.mark--warn)이 지나가며 강조색 면이 된다. 면이 흐려지지 않게 투명도는 글자에만 준다. */
+.sheet__text--warn {
+  opacity: 1;
+}
+
+.models {
+  margin-left: calc(112 * var(--u));
+}
+
+.models table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: clamp(16px, 28 * var(--u), 28px); /* 1920×1080보다 큰 화면에서도 28px */
+  line-height: 1.4;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.models :is(th, td) {
+  padding: calc(22 * var(--u)) calc(16 * var(--u)) calc(22 * var(--u)) calc(32 * var(--u));
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.models thead th {
+  background: var(--color-cream);
+  color: var(--color-night);
+  font-weight: 500;
+}
+
+.models thead th:first-child { border-radius: calc(24 * var(--u)) 0 0 calc(24 * var(--u)); }
+.models thead th:last-child { border-radius: 0 calc(24 * var(--u)) calc(24 * var(--u)) 0; }
+
+.finding__name {
+  font-family: var(--font-type);
+  font-size: calc(80 * var(--u));
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.findings {
+  margin-top: calc(110 * var(--u));
+}
+
+.finding .sheet__text {
+  max-width: calc(490 * var(--u));
+}
+
+.conclusion {
+  --start: 1.7s;
+  margin-top: calc(48 * var(--u));
+  font-size: calc(48 * var(--u));
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+@media (max-width: 960px) {
+  .story {
+    --u: 0.625px;
+    --x: 0px;
+    --y: 0px;
+  }
+
+  .story__header {
+    padding: clamp(32px, 7 * var(--vh), 72px) 24px 32px;
+  }
+
+  .story {
+    --topic-gap: 80px;
+  }
+
+  .story .sheet {
+    padding: 0 24px var(--topic-gap);
+  }
+
+  .story .sheet.training--constitution {
+    padding-bottom: 120px;
+  }
+
+  .story .sheet.training--instruct {
+    padding-bottom: 160px;
+  }
+
+  .story .training--scale {
+    padding-bottom: 40px;
+  }
+
+  .story .findings,
+  .story .conclusion {
+    margin-left: 0;
+  }
+
+  .story .finding__name {
+    font-size: clamp(15px, 2.1 * var(--vh), 24px);
+  }
+
+  /* 모바일의 .lessons 간격은 40px이다. */
+  .story .lesson + .lesson {
+    margin-top: calc(var(--topic-gap) - 40px);
+  }
+
+  .backdrop__art {
+    left: calc(50% - 1180 * var(--u));
+  }
+
+  .lessons {
+    gap: 40px;
+  }
+
+  .lesson br {
+    display: none;
+  }
+
+  .lesson {
+    grid-template-columns: clamp(28px, 4.6 * var(--vh), 60px) 1fr;
+  }
+
+  .lesson__number {
+    font-size: clamp(20px, 3.4 * var(--vh), 40px);
+  }
+
+  /* 숫자보다 긴 now가 옆 제목을 덮지 않게 칸 너비에 맞춘다. */
+  .lesson__number--word {
+    margin-top: -0.07em;
+    font-size: clamp(12px, 1.9 * var(--vh), 24px);
+  }
+
+  .lesson__name {
+    font-size: clamp(15px, 2.1 * var(--vh), 24px);
+  }
+
+  .training .sheet__text {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .models table {
+    font-size: 13px;
+  }
+
+  .company {
+    margin-bottom: 0;
+  }
+
+  .company,
+  .company img {
+    width: clamp(44px, 8 * var(--vh), 96px);
+    height: clamp(44px, 8 * var(--vh), 96px);
+    border-radius: 26%;
+  }
+
+  .company img {
+    padding: 15%;
+  }
+
+  .models {
+    margin-left: 0;
+  }
+
+  .models :is(th, td) {
+    padding: clamp(6px, 1.3 * var(--vh), 16px) 6px clamp(6px, 1.3 * var(--vh), 16px) 10px;
+  }
+
+  /* 글이 긴 '학습 데이터' 칸을 넓힌다. */
+  .models thead th:nth-child(1) { width: 20%; }
+  .models thead th:nth-child(2) { width: 16%; }
+  .models thead th:nth-child(3) { width: 27%; }
+
+  .models thead th:first-child { border-radius: 10px 0 0 10px; }
+  .models thead th:last-child { border-radius: 0 10px 10px 0; }
+
+  .sheet .findings {
+    flex: none;
+    gap: clamp(14px, 3 * var(--vh), 32px);
+    margin-top: 0;
+  }
+
+  .finding__name {
+    font-size: clamp(28px, 4.6 * var(--vh), 52px);
+  }
+
+  .finding .sheet__text {
+    max-width: none;
+  }
+
+  .conclusion {
+    margin-top: 0;
+    font-size: clamp(18px, 2.8 * var(--vh), 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro__line,
+  .intro__tagline {
+    animation: none;
+  }
+}
+
+/* ---------- 지금 우리가 쓰는 Ai: 도는 로고 원과 종류별 목록 ---------- */
+
+/* 한 화면이 붙어 있는 동안 더 스크롤하면 로고가 정렬된다. 자리와 움직임은 tools.js. */
+main .tools {
+  height: calc(220 * var(--vh));
+  padding: 0;
+  background: var(--color-paper);
+}
+
+/* 좁은 화면: 둥근 모서리 없이, 화면보다 양옆으로 2px 넓게 깐다. 넘친 부분은 잘라 가로 스크롤을 막는다. */
+@media (max-width: 960px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  main .tools {
+    margin-inline: -2px;
+    border-radius: 0;
+  }
+}
+
+.tools__stage {
+  position: sticky;
+  top: 0;
+  height: calc(100 * var(--vh));
+  padding: calc(var(--y) + 105 * var(--u)) calc(var(--x) + 124 * var(--u)) 0;
+  overflow: hidden;
+}
+
+.tools__ring {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tools__ring li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--logo, 0);
+  height: var(--logo, 0);
+  will-change: transform;
+}
+
+.tools__ring img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tools__group {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  font-family: var(--font-type);
+  font-size: max(14px, 22 * var(--u));
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* 정렬된 로고의 설명 팝업: 뒤가 흐리게 비치는 반투명 흰색. */
+.is-sorted .tools__ring li[data-about] {
+  cursor: pointer;
+}
+
+.tools__tip {
+  position: absolute;
+  z-index: 1;
+  width: max(260px, 440 * var(--u));
+  max-width: calc(100% - 32px);
+  padding: max(18px, 28 * var(--u));
+  border-radius: max(16px, 24 * var(--u));
+  background: rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.08);
+  word-break: keep-all;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 8px;
+  transition: opacity 0.25s, translate 0.25s, visibility 0s 0.25s;
+}
+
+.tools__tip.is-shown {
+  opacity: 1;
+  visibility: visible;
+  translate: none;
+  transition: opacity 0.25s, translate 0.25s;
+}
+
+.tools__tip strong {
+  display: block;
+  font-family: var(--font-type);
+  font-size: max(20px, 32 * var(--u));
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.tools__tip span {
+  font-family: var(--font-type);
+  font-size: max(12px, 16 * var(--u));
+  opacity: 0.6;
+}
+
+.tools__tip p {
+  margin: max(10px, 14 * var(--u)) 0 0;
+  font-size: max(14px, 20 * var(--u));
+  line-height: 1.5;
+}
+
+/* 로고가 거의 자리를 잡은 뒤에 제목이 나타난다. */
+.is-sorted .tools__group {
+  opacity: 1;
+  transition: opacity 0.6s 0.8s;
+}
+
+@media (max-width: 960px) {
+  .tools__stage {
+    padding: clamp(32px, 7 * var(--vh), 72px) 24px 0;
+  }
+}
+
+/* ---------- 질문들 ---------- */
+
+main .ask {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--color-paper);
+}
+
+.ask__bubble {
+  position: absolute;
+  left: calc(var(--x) + 245 * var(--u));
+  top: calc(var(--y) + 414 * var(--u));
+  width: calc(1462 * var(--u));
+  height: calc(302 * var(--u));
+}
+
+.ask__bubble svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--color-ink);
+  filter: drop-shadow(0 calc(18 * var(--u)) calc(24 * var(--u)) rgb(34 40 90 / 0.18));
+}
+
+.ask__question {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  height: 65.5%; /* 꼬리를 뺀 몸통 */
+  margin: 0;
+  color: #fff;
+  font-size: calc(52 * var(--u));
+  font-weight: 500;
+  text-align: center;
+}
+
+/* 영상과 점 패턴을 함께 말풍선 모양으로 오려 낸다. */
+.ask__media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url(Asset/ask-mask.svg) center / 100% 100% no-repeat;
+  mask: url(Asset/ask-mask.svg) center / 100% 100% no-repeat;
+}
+
+.ask__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 첫 화면과 같은 흰 점 패턴. 질문 뒤는 옅게 해서 글자가 묻히지 않게 한다. */
+.ask__pattern {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0.22;
+  -webkit-mask-image: radial-gradient(ellipse 30% 45% at 50% 33%, rgb(0 0 0 / 0.25) 45%, #000 100%);
+  mask-image: radial-gradient(ellipse 30% 45% at 50% 33%, rgb(0 0 0 / 0.25) 45%, #000 100%);
+}
+
+/* 등장: 말풍선은 처음부터 그대로 있고, 질문만 한 글자씩 찍힌다. */
+.ask__bubble {
+  --start: 0.4s;
+  --type: 0.06s; /* 한 글자가 찍히는 간격 */
+}
+
+.ask__bubble.reveal.will-reveal > svg,
+.ask__bubble.reveal.will-reveal > .ask__media {
+  opacity: 1;
+  animation: none;
+}
+
+.ask__bubble.reveal.is-visible > .ask__question {
+  animation: none; /* 글자가 따로 나타나므로 문장 전체는 떠오르지 않는다. */
+}
+
+.ask__spoken {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ask__word {
+  white-space: nowrap;
+}
+
+.ask .reveal.is-visible .ask__letter {
+  animation: ask-type 1ms linear calc(var(--start) + var(--i) * var(--type)) backwards;
+}
+
+@keyframes ask-type {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .ask__bubble {
+    left: 24px;
+    right: 24px;
+    top: calc(42 * var(--vh));
+    /* 좁은 화면은 모양을 따로 쓰고(main.js, ask-mask-mobile.svg) 비율을 지켜 눌리지 않게 한다. */
+    width: auto;
+    max-width: 440px;
+    height: auto;
+    margin-inline: auto;
+    aspect-ratio: 654 / 256;
+  }
+
+  .ask__media {
+    -webkit-mask-image: url(Asset/ask-mask-mobile.svg);
+    mask-image: url(Asset/ask-mask-mobile.svg);
+  }
+
+  .ask__question {
+    padding: 0 16px;
+    font-size: 20px;
+  }
+}
+
+/* 답 화면: 본문은 다른 섹션과 같은 28px. 문단이 하나씩 아래에서 올라온다. */
+.ask__answer {
+  --start: 0.2s;
+  margin-top: calc(115 * var(--u));
+}
+
+.ask__answer .sheet__text {
+  margin: 0 0 calc(64 * var(--u));
+  line-height: 1.45;
+}
+
+.ask__answer.reveal.is-visible > * {
+  animation: ask-rise 1.1s var(--ease-out) var(--start) backwards;
+}
+
+.ask__answer.reveal.is-visible > :nth-child(2) {
+  animation-delay: calc(var(--start) + 0.45s);
+}
+
+.ask__answer.reveal.is-visible > :nth-child(3) {
+  animation-delay: calc(var(--start) + 0.9s);
+}
+
+@keyframes ask-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(72 * var(--u)));
+  }
+}
+
+@media (max-width: 960px) {
+  .ask--answer {
+    padding: 40px 24px;
+  }
+
+  .ask__answer {
+    margin-top: 28px;
+  }
+
+  .ask__answer .sheet__text {
+    margin-bottom: 14px;
+    font-size: clamp(12px, 2.05 * var(--vh), 16px);
+    line-height: 1.5;
+  }
+
+  .ask__answer br {
+    display: none;
+  }
+}
+
+/* 질문 화면의 고정 제목. 섹션 안의 제목은 같은 크기의 빈자리로만 남는다. */
+.asks {
+  position: relative;
+  z-index: 1;
+}
+
+.ask__heading {
+  opacity: 0;
+}
+
+.asks__pin {
+  --u: max(0.5px, min(100vw / 1920, 100 * var(--vh) / 1080));
+  --x: calc(50% - 960 * var(--u));
+  --y: max(-60 * var(--u), 50 * var(--vh) - 540 * var(--u));
+
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+}
+
+.asks__title {
+  padding: calc(var(--y) + 105 * var(--u)) calc(var(--x) + 124 * var(--u)) calc(40 * var(--u));
+  pointer-events: none;
+}
+
+@media (max-width: 960px) {
+  .asks__title {
+    padding: 40px 24px 16px;
+  }
+}
+
+/* AI의 답 뒤에서 퍼지는 파동. 간섭 무늬는 waves.js가 canvas에 그린다. */
+.ask__waves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ask__waves canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* 글이 있는 왼쪽은 옅게 해서 잘 읽히게 한다. */
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.2) 46%, #000 68%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.2) 46%, #000 68%);
+}
+
+@media (max-width: 960px) {
+  .ask__waves canvas {
+    -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0.3) 55%, #000 80%);
+    mask-image: linear-gradient(rgb(0 0 0 / 0.3) 55%, #000 80%);
+  }
+}
+
+.ask__waves canvas.ask__glow {
+  filter: blur(9px) saturate(1.3);
+  opacity: 0.9;
+}
+
+/* 질문 화면은 한 장씩 맞춰 선다. 휠은 main.js가 넘기고, 터치와 키보드는 스냅에 맡긴다. */
+.is-paged.is-flowing.is-asking {
+  scroll-snap-type: y proximity;
+}
+
+.asks > .ask {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* AI의 답 본문 마킹: 무늬 위에서도 읽히게 줄마다 진한 면을 깔고 글자를 희게 한다. 움직임은 없다. */
+.ask--claude .ask__mark {
+  padding: 0.08em 0.3em;
+  color: #fff;
+  background: rgb(6 7 11 / 0.82);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* 마킹한 줄 사이를 띄운다. */
+.ask--claude .ask__answer .sheet__text,
+.ask--ink .ask__answer .sheet__text {
+  line-height: 1.6;
+}
+
+@media (max-width: 960px) {
+  .ask--claude .ask__answer .sheet__text,
+  .ask--ink .ask__answer .sheet__text {
+    line-height: 1.6;
+  }
+}
+
+/* AI의 답 등장: 모든 줄의 마킹이 한꺼번에 왼쪽에서 그어지며 글이 드러난다. */
+.ask__line {
+  display: inline-block;
+}
+
+.ask--claude .ask__answer.reveal.is-visible > *,
+.ask--ink .ask__answer.reveal.is-visible > * {
+  animation: none;
+}
+
+.ask--claude .reveal.is-visible .ask__line,
+.ask--ink .reveal.is-visible .ask__line {
+  animation: ask-swipe 0.9s cubic-bezier(0.65, 0, 0.25, 1) var(--start) backwards;
+}
+
+@keyframes ask-swipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    translate: -18px 0;
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+    translate: 0 0;
+  }
+}
+
+/* 좁은 화면은 문장이 여러 줄로 나뉘어 문장 단위로는 그을 수 없으므로, 문단째 왼쪽에서 긋는다.
+   모든 줄이 한꺼번에 밀려 나와 넓은 화면과 같게 보인다. */
+@media (max-width: 960px) {
+  .ask__line {
+    display: inline;
+  }
+
+  .ask--claude .ask__answer.reveal.is-visible > .sheet__text,
+  .ask--ink .ask__answer.reveal.is-visible > .sheet__text {
+    animation: ask-swipe-block 0.9s cubic-bezier(0.65, 0, 0.25, 1) var(--start) backwards;
+  }
+
+  .ask--claude .reveal.is-visible .ask__line,
+  .ask--ink .reveal.is-visible .ask__line {
+    animation: none;
+  }
+
+  /* 마킹 면이 문단 상자보다 조금 넘치므로 위아래를 넉넉히 남긴다. */
+  @keyframes ask-swipe-block {
+    from {
+      clip-path: inset(-0.3em 100% -0.3em 0);
+      translate: -18px 0;
+    }
+
+    to {
+      clip-path: inset(-0.3em -0.3em -0.3em 0);
+      translate: 0 0;
+    }
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .ask--claude .ask__answer.reveal.is-visible > .sheet__text,
+  .ask--ink .ask__answer.reveal.is-visible > .sheet__text {
+    animation: none;
+  }
+}
+
+/* 나의 답 화면: 흰 바탕에 검정 선(orbs.js), 검은 마킹에 흰 글자. */
+/* 질문 화면들은 바탕을 함께 쓴다. 색은 화면이 밀고 올라오지 않고 스크롤을 따라 서서히 섞인다(main.js의 --ink). */
+main .asks {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, #06070b calc(var(--ink, 0) * 100%), var(--color-paper));
+}
+
+main .asks > .ask {
+  background: transparent;
+}
+
+.ask__orbs {
+  opacity: var(--ink, 0);
+}
+
+.ask__orbs {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ask__orbs canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 본문 공통 투명도(0.87)를 빼야 마킹이 순백으로 보인다. */
+.ask--ink .ask__answer .sheet__text {
+  opacity: 1;
+}
+
+.ask--ink .ask__mark {
+  padding: 0.08em 0.3em;
+  color: #06070b;
+  background: rgb(255 255 255 / 0.85);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* 고정 제목이 흑백 화면 위에 있을 때는 검게 한다. */
+.asks__title p {
+  transition: color 0.3s;
+}
+
+.asks__pin.is-ink .asks__title p {
+  color: #fff;
+}
+
+/* 마지막 두 문장은 클로드 주황색 면으로 따로 짚는다. */
+.ask--ink .ask__mark--point {
+  color: #fff;
+  background: #d97757;
+}
+
+/* AI 답 화면에서만 질문들 타이틀도 마킹 면과 같은 검정. 앞의 질문 화면은 남색 그대로다. */
+.asks__pin.is-claude .asks__title p {
+  color: #06070b;
+}
+
+/* AI 답에서는 첫 문단의 결론 한 문장만 짙은 주황 면으로 짚는다. */
+.ask--claude .ask__mark.ask__mark--point {
+  background: #b9532f;
+}
+
+/* 고정 제목에는 지금 덮은 답의 주인만 붙인다. 글자는 main.js가 넣는다. */
+.asks__who {
+  display: inline-block;
+  margin-left: 0.3em;
+}
+
+/* 제목 뒤에는 입력 커서가 늘 깜빡인다. 글자를 치거나 지우는 동안에는 멈춰 있는다. */
+.asks__who::after {
+  content: '';
+  display: inline-block;
+  width: 0.08em;
+  height: 1em;
+  margin-left: 0.08em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: who-blink 1s steps(1) infinite;
+}
+
+.asks__who.is-typing::after {
+  animation: none;
+}
+
+@keyframes who-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- 디자이너의 태도 ---------- */
+
+main .attitude {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100 * var(--vh));
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+.attitude__note {
+  position: absolute;
+  left: calc(var(--x) + 1077 * var(--u));
+  top: calc(var(--y) + 254 * var(--u));
+}
+
+.attitude__lines {
+  position: absolute;
+  left: calc(var(--x) + 124 * var(--u));
+  top: calc(var(--y) + 355 * var(--u));
+  font-size: calc(102 * var(--u));
+  line-height: 1.26;
+  white-space: nowrap;
+}
+
+/* 떨어져 쌓이는 원(balls.js). 바탕 위, 글 뒤에 깐다. */
+.attitude__balls {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 아래 3분의 2를 덮는 젖빛 유리. 뒤의 원이 번져 보이고 고운 알갱이가 얹힌다. */
+.attitude__glass {
+  position: absolute;
+  /* 큰 문장 바로 위에서 시작한다(16:9 화면에서 아래 약 3분의 2). */
+  inset: calc(var(--y) + 320 * var(--u)) 0 0;
+  z-index: -1;
+  border-top: 1px solid rgb(255 255 255 / 0.7);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
+    rgb(255 255 255 / 0.34);
+  -webkit-backdrop-filter: blur(max(18px, 44 * var(--u))) saturate(1.15);
+  backdrop-filter: blur(max(18px, 44 * var(--u))) saturate(1.15);
+  pointer-events: none;
+}
+
+/* 세로 골 유리(balls.js): 굴절된 그림은 canvas에, 골의 빛과 그늘, 알갱이는 그 위에 얹는다. */
+.attitude__glass.is-fluted {
+  overflow: hidden;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.attitude__glass canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.attitude__glass.is-fluted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.14) 28%, transparent 62%, rgb(34 40 80 / 0.07) 94%, rgb(255 255 255 / 0.5)) 0 0 / var(--rib, 48px) 100%,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
+    rgb(255 255 255 / 0.18);
+}
+
+/* 큰 문장만 원 위에서 Exclusion으로 섞인다(위쪽 글은 남색 그대로). 흰 글자라 크림 바탕에서는 짙은 남색, 원 위에서는 원 색의 반대색이 된다. */
+.attitude__lines p {
+  color: #fff;
+  mix-blend-mode: exclusion;
+}
+
+.attitude__heading.reveal { --start: 0.6s; }
+.attitude__lines.reveal { --start: 1.1s; }
+.attitude__note.reveal { --start: 2.6s; }
+
+/* 마지막 줄은 화면 오른쪽 여백(왼쪽과 같은 124)에 맞춘다. */
+.attitude__last {
+  width: calc(1672 * var(--u));
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .attitude__last {
+    width: auto;
+  }
+}
+
+/* 큰 문장은 화면이 다 넘어온 뒤, 한 줄씩 아래에서 올라온다. */
+.attitude__lines.reveal.is-visible > * {
+  animation: attitude-line 0.9s var(--ease-out) calc(var(--start) + var(--i) * 0.2s) backwards;
+}
+
+@keyframes attitude-line {
+  from {
+    opacity: 0;
+    translate: 0 0.8em;
+  }
+}
+
+@media (max-width: 960px) {
+  .attitude__note,
+  .attitude__lines {
+    position: static;
+  }
+
+  /* 좁은 화면은 'What before how.'부터 유리 위에 올리고, 유리 윗선과 글 사이를 넉넉히 둔다. */
+  .attitude__glass {
+    top: 128px;
+  }
+
+  .attitude__note {
+    margin-top: 72px;
+  }
+
+  .attitude__lines {
+    margin-top: 28px;
+    font-size: min(8vw, 5 * var(--vh));
+    line-height: 1.5;
+    white-space: normal;
+    word-break: keep-all;
+  }
+}
+
+/* ---------- 창백한 푸른 점 ---------- */
+
+main .pale {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100 * var(--vh));
+  overflow: hidden;
+  color: #e8efff;
+  background: #05060b;
+}
+
+/* 문구는 화면 왼쪽에, 위아래로는 가운데에 놓는다. */
+main .pale {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.pale__words {
+  max-width: calc(680 * var(--u));
+  margin: 0;
+  font-family: var(--font-type);
+  font-size: max(17px, calc(28 * var(--u)));
+  line-height: 1.6;
+}
+
+.pale__words p {
+  margin: 0;
+}
+
+.pale__words p + p {
+  margin-top: 0.6em;
+}
+
+.pale__source {
+  margin-top: 1.6em;
+  font-size: 0.7em;
+  opacity: 0.6;
+}
+
+.pale__source cite {
+  font-style: italic;
+}
+
+@media (max-width: 960px) {
+  .pale__words {
+    font-size: min(4.8vw, 24px);
+  }
+
+  /* 좁은 화면에서는 정해 둔 줄바꿈 대신 폭에 맞춰 흐르게 한다. */
+  .pale__words br {
+    display: none;
+  }
+}
+
+/* 마지막 두 장은 밀려 올라오지 않고 제자리에서 채워진다. main.js가 .has-finale를 붙이고
+   스크롤에 맞춰 진하기를 바꾼다. .finale의 앞뒤 빈칸이 두 장만큼의 스크롤 길이가 된다. */
+.has-finale .finale::before,
+.has-finale .finale::after {
+  content: '';
+  display: block;
+  height: calc(100 * var(--vh));
+}
+
+.has-finale main .attitude {
+  position: sticky;
+  top: 0;
+}
+
+.has-finale main .finale > .pale,
+.has-finale main .finale > .prompt {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+}
+
+.is-paged .attitude-stop,
+.is-paged .finale::before,
+.is-paged .finale::after {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* 검은 바탕이 먼저 보이고, 별과 점, 알갱이, 문구가 차례로 나온다. */
+.pale:has(.pale__words.will-reveal:not(.is-visible)) .pale__sky,
+.pale:has(.pale__words.will-reveal:not(.is-visible))::after {
+  opacity: 0;
+}
+
+.pale:has(.pale__words.will-reveal.is-visible) .pale__sky,
+.pale:has(.pale__words.will-reveal.is-visible)::after {
+  animation: pale-in 1.8s ease 0.8s backwards;
+}
+
+.pale .pale__words.reveal {
+  --start: 2s;
+}
+
+@keyframes pale-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- 암호 프롬프트 ---------- */
+
+.prompt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100 * var(--vh));
+  /* 좌우 여백은 다른 섹션(.sheet)의 본문과 같다. */
+  --u: max(0.5px, min(100vw / 1920, 100 * var(--vh) / 1080));
+  --x: calc(50% - 960 * var(--u));
+  padding: 32px calc(var(--x) + 124 * var(--u));
+  color: #e8efff;
+  background: rgb(5 6 11 / 0.14);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.prompt__card {
+  width: 100%;
+}
+
+.prompt__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* 코드 화면의 강조색: 다른 화면의 주황보다 채도를 조금 낮췄다. */
+.prompt {
+  --prompt-accent: #e58957;
+}
+
+.prompt__title {
+  margin: 0;
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: 600;
+  color: var(--prompt-accent);
+}
+
+/* 제목의 'Ai' 자리: Claude → ChatGPT → Gemini 아이콘이 차례로 굴러 올라온다.
+   마지막에 Claude를 한 번 더 두어 끊김 없이 처음으로 돌아간다. */
+.prompt__roll {
+  display: inline-block;
+  width: 1.4em;
+  height: 1.75em; /* 튕겨 올라가는 만큼 창을 위로 늘린다. */
+  margin: -0.35em 0.12em 0 0.04em;
+  overflow: hidden;
+  vertical-align: -0.38em;
+}
+
+.prompt__roll > span {
+  display: block;
+  padding-top: 0.35em;
+  animation: prompt-roll 6s ease-in-out infinite;
+}
+
+.prompt__roll img {
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  margin-bottom: 0.4em; /* 튕길 때 옆 아이콘이 비치지 않게 띄운다. */
+}
+
+/* 스프링: 자리를 살짝 지나쳤다가 되돌아오며 앉는다. 한 칸은 1.8em. */
+@keyframes prompt-roll {
+  0%, 20% { translate: 0 0; }
+  27% { translate: 0 -2.05em; }
+  30.5% { translate: 0 -1.7em; }
+  33.33%, 53.33% { translate: 0 -1.8em; }
+  60.33% { translate: 0 -3.85em; }
+  63.83% { translate: 0 -3.5em; }
+  66.66%, 86.66% { translate: 0 -3.6em; }
+  93.66% { translate: 0 -5.65em; }
+  97.16% { translate: 0 -5.3em; }
+  100% { translate: 0 -5.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt__roll > span {
+    animation: none;
+  }
+}
+
+.prompt__copy {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  color: #05060b;
+  background: var(--prompt-accent);
+  font: 600 15px/1.2 var(--font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prompt__copy svg {
+  width: 18px;
+  height: 18px;
+}
+
+.prompt__icon-check,
+.prompt__copy.is-copied .prompt__icon-copy {
+  display: none;
+}
+
+.prompt__copy.is-copied .prompt__icon-check {
+  display: block;
+}
+
+/* 체크는 왼쪽부터 선이 그려진다(trim). */
+.prompt__icon-check path {
+  stroke-dasharray: 1;
+}
+
+.prompt__copy.is-copied .prompt__icon-check path {
+  animation: prompt-check 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+
+@keyframes prompt-check {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* 글자는 '복사하기'가 위로 빠지고 '복사완료'가 아래에서 굴러 올라온다. 튕길 자리를 위아래로 둔다. */
+.prompt__label {
+  display: grid;
+  margin-block: -0.35em;
+  padding-block: 0.35em;
+  overflow: hidden;
+}
+
+.prompt__label span {
+  grid-area: 1 / 1;
+  transition: translate 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), visibility 0.45s;
+}
+
+.prompt__label span:last-child,
+.prompt__copy.is-done .prompt__label span:first-child {
+  visibility: hidden;
+}
+
+.prompt__label span:last-child {
+  translate: 0 160%;
+}
+
+.prompt__copy.is-done .prompt__label span:first-child {
+  translate: 0 -160%;
+}
+
+.prompt__copy.is-done .prompt__label span:last-child {
+  visibility: visible;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt__label span {
+    transition: none;
+  }
+
+  .prompt__copy.is-copied .prompt__icon-check path {
+    animation: none;
+  }
+}
+
+.prompt__code {
+  height: calc(60 * var(--vh));
+  margin: 0;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid rgb(229 137 87 / 0.3);
+  border-radius: 16px;
+  background: rgb(5 6 11 / 0.3);
+  font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+  overscroll-behavior: contain; /* 끝까지 밀어도 화면이 따라 움직이지 않는다. */
+}
+
+/* 스크롤바는 바탕 길 없이 얇은 막대만 보인다. */
+.prompt__code::-webkit-scrollbar {
+  width: 16px; /* 보이는 막대 4px + 양옆 여유 6px */
+}
+
+.prompt__code::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 12px 0; /* 둥근 모서리에 걸리지 않게 */
+}
+
+.prompt__code::-webkit-scrollbar-thumb {
+  border: solid transparent;
+  border-width: 6px; /* 네 면이 같아야 위아래 끝이 둥글게 맞는다. */
+  border-radius: 8px;
+  background: var(--prompt-accent);
+  background-clip: padding-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .prompt__code {
+    scrollbar-width: thin;
+    scrollbar-color: var(--prompt-accent) transparent;
+  }
+}
+
+@media (max-width: 960px) {
+  .prompt {
+    padding-inline: 24px;
+  }
+
+  .prompt__code {
+    padding: 16px;
+    font-size: 12px;
+  }
+}
+
+.pale__sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+/* 화면 전체에 얹는 옅은 필름 알갱이. 진하기는 opacity로 조절한다. */
+.pale::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3 0 0 0 -1.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* ---------- 위쪽 진행 바 ---------- */
+
+.progress {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: var(--color-ink);
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+}
+
+/* ---------- 맨 위로 ---------- */
+
+.to-top {
+  position: fixed;
+  z-index: 20;
+  right: 24px;
+  bottom: 48px;
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.to-top.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.to-top svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* 글자 원은 천천히 돈다. */
+.to-top__ring {
+  transform-origin: 50px 50px;
+  animation: to-top-spin 16s linear infinite;
+}
+
+@keyframes to-top-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* 마우스를 올리면 화살표가 두 번 통통 튀고, 잠깐 쉬었다가 다시 튄다. */
+.to-top:hover .to-top__arrow,
+.to-top:focus-visible .to-top__arrow {
+  animation: to-top-bounce 1.6s infinite;
+}
+
+@keyframes to-top-bounce {
+  0%,
+  22%,
+  44%,
+  100% {
+    translate: 0 0;
+  }
+
+  0%,
+  22% {
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); /* 뛰어오를 때 */
+  }
+
+  11%,
+  33% {
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); /* 떨어질 때 */
+  }
+
+  11% {
+    translate: 0 -9px;
+  }
+
+  33% {
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-top__ring,
+  .to-top .to-top__arrow {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .to-top {
+    right: 8px;
+    bottom: 28px;
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* 페이지 스크롤바는 숨긴다. 스크롤은 그대로 되고, 위치는 위쪽 진행 바가 알려 준다. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}

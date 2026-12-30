@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ai — 우리가 도달한 세상</title>
+  <meta name="description" content="ai, 우리가 도달한 세상">
+  <meta name="theme-color" content="#2f62a8">
+  <link rel="preload" as="image" href="Asset/intro-poster.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cutive&family=Noto+Sans+KR:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 문구에 입히는 종이 질감. 피그마 로고(logo-ai.svg)의 노이즈·텍스처 효과와 같은 값 (작은 글자가 뭉개지지 않게 흔들림만 절반) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <!-- 검은 선 그림을 본문 글자색으로 칠한다. -->
+    <filter id="ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#224282"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="tint-ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 0.133  0 0 0 0 0.259  0 0 0 0 0.51  0 0 0 1 0"/>
+    </filter>
+    <filter id="paper-grain" x="-2%" y="-5%" width="104%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="2" numOctaves="3" seed="2195" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="luminanceToAlpha" result="noiseAlpha"/>
+      <feComponentTransfer in="noiseAlpha" result="grain">
+        <feFuncA type="discrete" tableValues="1 0"/>
+      </feComponentTransfer>
+      <feComposite in="grain" in2="SourceGraphic" operator="in" result="grainInText"/>
+      <feFlood flood-color="rgb(188, 182, 105)" flood-opacity="0.45"/>
+      <feComposite in2="grainInText" operator="in" result="tint"/>
+      <feMerge result="textured">
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="tint"/>
+      </feMerge>
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="1960" result="rough"/>
+      <feDisplacementMap in="textured" in2="rough" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- 로고 라인에 입히는 마른 붓 질감: 테두리를 흔들고, 군데군데 물감이 덜 묻은 자국을 낸다 -->
+    <filter id="dry-brush" filterUnits="userSpaceOnUse" x="-4" y="-4" width="202" height="186" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.23" numOctaves="4" seed="12" result="edge"/>
+      <feDisplacementMap in="SourceGraphic" in2="edge" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.43" numOctaves="3" seed="5"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 0 0 -1.15" result="bristle"/>
+      <feComposite in="rough" in2="bristle" operator="in"/>
+    </filter>
+  </svg>
+
+  <main>
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro__scene" data-parallax="0.6" aria-hidden="true">
+        <video class="intro__video" poster="Asset/intro-poster.jpg" muted loop playsinline preload="auto" tabindex="-1">
+          <source src="Asset/intro.mp4" type="video/mp4">
+        </video>
+      </div>
+      <!-- 영상과 data-parallax 값이 같아야 패턴이 영상에 붙어 움직인다. -->
+      <canvas class="intro__pattern" data-parallax="0.6" aria-hidden="true"></canvas>
+
+      <div class="intro__content">
+        <h1 class="intro__logo" id="intro-title">
+          <svg viewBox="-0.5 -0.5 194.08 177.721" role="img" aria-label="ai">
+            <g filter="url(#dry-brush)">
+            <path class="intro__line intro__line--body" pathLength="1" d="M62.2002 50.9199C96.52 50.92 117.4 68.2002 117.4 96.04V164.76C124.421 164.707 132.362 164.681 133.28 164.681C135.04 164.681 136.56 164.52 137.84 164.2C139.28 163.72 140.4 163.08 141.2 162.28C142.16 161.48 142.88 160.28 143.36 158.681C143.84 157.081 144.08 155 144.08 152.44V79.96C144.08 75.8002 143.6 72.9203 142.64 71.3203C141.68 69.5604 140.08 68.6004 137.84 68.4404C135.6 68.1204 132.72 67.7202 129.2 67.2402V59.5605L173.84 52.8398L175.521 54.2803V152.44C175.521 155 175.76 157.081 176.24 158.681C176.72 160.28 177.36 161.48 178.16 162.28C179.12 163.08 180.241 163.72 181.521 164.2C182.96 164.52 184.48 164.681 186.08 164.681C187.84 164.681 189.84 164.76 192.08 164.92V173.32H87.4004C84.5205 173.32 82.84 171.88 82.8398 168.761V164.2C69.6399 172.12 52.1201 175.721 38.2002 175.721C14.9203 175.721 1.00018 161.8 1 138.761C1 110.921 24.2799 103 62.6797 103H75.8799C80.6799 103 82.8398 100.6 82.8398 96.04V91.4805C82.8398 80.4405 73.4798 73 59.7998 73C46.36 73.0001 39.8799 82.8406 39.8799 88.6006C39.8798 90.5204 38.9199 91.4805 37 91.4805H5.56055C3.16055 91.4805 2.2002 90.2799 2.2002 87.8799C8.92027 65.0801 25.0004 50.9199 62.2002 50.9199Z"/>
+            <path class="intro__line intro__line--bowl" pathLength="1" d="M60.2803 124.84C41.8003 124.84 35.5605 130.601 35.5605 138.761C35.5609 149.08 47.5603 152.44 58.1201 152.44C72.04 152.44 82.8397 144.52 82.8398 130.601V124.84H60.2803Z"/>
+            <path class="intro__line intro__line--dot" pathLength="1" d="M158.96 1C164.56 1 169.2 2.76033 172.88 6.28027C176.56 9.64028 178.4 14.1207 178.4 19.7207C178.4 25.1605 176.48 29.6402 172.64 33.1602C168.96 36.6801 164.4 38.4404 158.96 38.4404C153.36 38.4404 148.72 36.6801 145.04 33.1602C141.52 29.6403 139.76 25.1605 139.76 19.7207C139.76 14.2807 141.52 9.80028 145.04 6.28027C148.72 2.7603 153.36 1.00001 158.96 1Z"/>
+            </g>
+          </svg>
+        </h1>
+        <p class="intro__tagline">우리가 도달한 세상</p>
+      </div>
+    </section>
+
+    <!-- 여기부터는 아래로 스크롤하면 옆으로 넘어간다. 새 섹션은 .pages__track 안에 이어 붙인다. -->
+    <div class="pages">
+    <div class="pages__view">
+    <div class="pages__track">
+    <section class="sheet neuron" aria-labelledby="neuron-title">
+      <!-- data-glyphs: glyphs.js가 그림을 움직이는 숫자·점·기호로 다시 그린다. -->
+      <div class="sheet__background neuron__background" data-parallax="0.5" data-fade="out" data-glyphs="neuron" aria-hidden="true">
+        <img src="Asset/neuron.png" width="2336" height="1752" alt="" loading="lazy">
+      </div>
+
+      <header>
+        <p class="sheet__label" lang="en">Neuron</p>
+        <h2 class="sheet__title" id="neuron-title">Ai는 인간의 뇌를 흉내 내며 시작됐다</h2>
+      </header>
+
+      <div class="sheet__columns neuron__timeline">
+        <article class="era reveal">
+          <p class="era__year">1943</p>
+          <figure class="era__photo"><img src="Asset/photo-1943.jpg" width="263" height="326" alt="월터 피츠와 워런 매컬러의 흑백 사진" loading="lazy"></figure>
+          <h3 class="era__name">뉴런의 수학 모델</h3>
+          <p class="sheet__text">매컬러와 피츠가 신경세포의 <br>작동 원리를 수학적 모델로 단순화.</p>
+        </article>
+        <article class="era reveal">
+          <p class="era__year">1958</p>
+          <figure class="era__photo"><img src="Asset/photo-1958.jpg" width="263" height="326" alt="얽힌 전선 다발을 손보는 프랭크 로젠블랫의 흑백 사진" loading="lazy"></figure>
+          <h3 class="era__name">퍼셉트론</h3>
+          <p class="sheet__text">로젠블랫이 스스로 학습하는 <br>인공 뉴런을 개발.</p>
+        </article>
+        <article class="era reveal">
+          <p class="era__year" lang="en">Now</p>
+          <h3 class="era__name">인공 신경망</h3>
+          <p class="sheet__text">수많은 인공 뉴런을 층층이 연결한 구조가 오늘날 Ai의 기반.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet memory" aria-labelledby="memory-title">
+      <!-- 피그마의 얼굴(memory.png) 대신 쓰는 다비드 흉상. 사진에서 배경을 지웠다. -->
+      <div class="sheet__background memory__background" data-parallax="0.5" data-fade="in out" data-glyphs="memory" aria-hidden="true">
+        <img src="Asset/david-photo.png" width="1180" height="1674" alt="" loading="lazy">
+      </div>
+
+      <header>
+        <p class="sheet__label" lang="en">Hebb's Rule · 1949</p>
+        <h2 class="sheet__title" id="memory-title">뇌는 자주 쓰는 연결이 강해진다</h2>
+      </header>
+
+      <div class="sheet__columns memory__examples">
+        <article class="example reveal">
+          <h3 class="example__name">자전거 타기</h3>
+          <p class="sheet__text">처음에는 하나하나 신경 쓰지만, <br>반복할수록 몸이 자연스럽게 기억.</p>
+          <figure class="example__photo example__photo--bike" tabindex="0"><img src="Asset/memory-bike.jpg" width="1024" height="1024" alt="머리에 구름이 걸린 채 물 위로 자전거를 타는 사람" loading="lazy"><img class="example__thermal" src="Asset/memory-bike-thermal.jpg" width="1024" height="1024" alt="" loading="lazy"></figure>
+        </article>
+        <article class="example reveal">
+          <h3 class="example__name">냄새와 기억</h3>
+          <p class="sheet__text">자주 함께 반응한 냄새와 장소가 <br>연결돼 기억이 떠오른다.</p>
+          <figure class="example__photo example__photo--scent" tabindex="0"><img src="Asset/memory-scent.jpg" width="1086" height="1448" alt="눈가를 꽃이 덮은 사람의 초상" loading="lazy"><img class="example__thermal" src="Asset/memory-scent-thermal.jpg" width="1086" height="1448" alt="" loading="lazy"></figure>
+        </article>
+        <article class="example reveal">
+          <h3 class="example__name">잊어버리기</h3>
+          <p class="sheet__text">몇 년 안 쓴 외국어처럼, <br>안 쓰는 연결은 약해진다.</p>
+          <figure class="example__photo example__photo--forget" tabindex="0"><img src="Asset/memory-forget.jpg" width="1086" height="1448" alt="별과 성운이 흐르는 검은 옆얼굴 실루엣" loading="lazy"><img class="example__thermal" src="Asset/memory-forget-thermal.jpg" width="1086" height="1448" alt="" loading="lazy"></figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet learning" aria-labelledby="learning-title">
+      <!-- 피그마의 꽃(learning.png) 대신 쓰는, 피었다 지는 꽃. bloom.js가 그린다. -->
+      <div class="sheet__background learning__background" data-parallax="0.5" data-fade="in out" data-glyphs="bloom" aria-hidden="true"></div>
+
+      <header>
+        <p class="sheet__label" lang="en">Ai Learning</p>
+        <h2 class="sheet__title" id="learning-title">틀린 만큼 고치며 배운다</h2>
+      </header>
+
+      <div class="sheet__columns learning__steps">
+        <article class="step reveal">
+          <p class="step__number">1</p>
+          <h3 class="step__name">찍어 본다</h3>
+          <p class="sheet__text">처음엔 “강아지 70%”처럼 엉터리로 답한다.</p>
+        </article>
+        <article class="step reveal">
+          <p class="step__number">2</p>
+          <h3 class="step__name">채점한다</h3>
+          <p class="sheet__text">정답과 비교해 얼마나 틀렸는지 계산한다.</p>
+        </article>
+        <article class="step reveal">
+          <p class="step__number">3</p>
+          <h3 class="step__name">책임을 나눈다</h3>
+          <p class="sheet__text">오답에 기여한 연결을 거슬러 찾는다. 역전파.</p>
+        </article>
+        <article class="step reveal">
+          <p class="step__number">4</p>
+          <h3 class="step__name">조금씩 고친다</h3>
+          <p class="sheet__text">가중치를 아주 살짝만 바꾼다.</p>
+        </article>
+        <article class="step reveal step--key">
+          <p class="step__number">5</p>
+          <h3 class="step__name">수백만 번 반복</h3>
+          <p class="sheet__text">특징에 반응하는 연결이 자연스럽게 강해진다.</p>
+        </article>
+        <figure class="network reveal"><img src="Asset/network.png" width="1646" height="820" alt="입력층에서 은닉층 세 개를 지나 출력층으로 이어지는 신경망 그림" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <!-- 피그마 4-1, 4-2 슬라이드. 물고기 그림 한 장을 두 섹션이 함께 쓴다(data-span). -->
+    <section class="sheet transformer" aria-labelledby="transformer-title-1">
+      <div class="sheet__background transformer__background" data-parallax="0.5" data-fade="in out" data-span="2" data-glyphs="fish" aria-hidden="true">
+        <img src="Asset/transformer.png" width="2253" height="1751" alt="" loading="lazy">
+      </div>
+
+      <header data-pin="2">
+        <p class="sheet__label" lang="en">Ai Learning</p>
+        <h2 class="sheet__title" id="transformer-title-1">트랜스포머</h2>
+      </header>
+
+      <div class="transformer__content">
+        <div class="transformer__intro reveal">
+          <p class="sheet__text">2017년 구글 연구진의 논문 ‘Attention Is All You Need’에서 처음 제안된 신경망 구조. <br>오늘날 GPT, Claude, Gemini 등 주요 생성형 Ai의 기반 기술로, GPT의 T 역시 Transformer를 의미.</p>
+        </div>
+        <div class="transformer__compare">
+          <article class="reveal">
+            <h3 class="transformer__name">기존 방식 - 순차적 처리</h3>
+            <p class="sheet__text">문장을 한 단어씩 순서대로 처리하는 구조. 문장이 길어질수록 앞부분의 정보가 희미해지고, 동시 연산이 어려워 GPU 활용에도 한계 발생.</p>
+          </article>
+          <article class="reveal">
+            <h3 class="transformer__name">트랜스포머 - 관계 중심의 처리</h3>
+            <p class="sheet__text">단어 간의 관계를 계산하고, 문맥을 이해하는 데 중요한 단어에 집중. 이러한 방식을 <strong>어텐션(Attention)</strong>이라고 정의.</p>
+          </article>
+        </div>
+        <figure class="transformer__diagram reveal"><img src="Asset/transformer-diagram.png" width="1860" height="1048" alt="트랜스포머 구조 설계도. 왼쪽 인코더의 결과가 오른쪽 디코더로 전달된다." loading="lazy"></figure>
+      </div>
+    </section>
+
+    <section class="sheet transformer" aria-labelledby="transformer-title-2">
+      <header>
+        <p class="sheet__label" lang="en">Ai Learning</p>
+        <h2 class="sheet__title" id="transformer-title-2">트랜스포머</h2>
+      </header>
+
+      <div class="transformer__content">
+        <blockquote class="transformer__quote reveal">
+          <p>“고양이가 생선을 먹었다.</p>
+          <p><strong>{그것}</strong>은 배가 고팠기 때문이다.”</p>
+        </blockquote>
+        <div class="transformer__how reveal">
+          <p class="sheet__text">트랜스포머는 <span class="mark">‘그것’</span>이 무엇을 가리키는지 파악하기 위해 다른 단어들과의 관계를 계산. <br>관련성이 높은 ‘고양이’에는 강하게, ‘생선’에는 약하게 집중. <br><span class="mark">문맥에 따라 어떤 단어에 얼마나 집중할지 결정하는 방식.</span></p>
+        </div>
+        <article class="transformer__why reveal">
+          <h3 class="transformer__name">왜 판을 바꿨냐면</h3>
+          <ol class="sheet__text">
+            <li>문맥 이해 향상: 멀리 떨어진 단어 사이의 관계도 직접 파악 가능.</li>
+            <li>GPU 활용 극대화: 여러 단어를 동시에 처리해 학습 속도와 효율 향상.</li>
+            <li>뛰어난 확장성: 모델과 데이터의 규모를 확대할수록 성능이 향상되며, <br>본격적인 Ai 스케일링 경쟁의 시작.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- 피그마 6, 7번 슬라이드. 7번은 화면 두 장 길이라 둘로 나눴다. 기호로 그린 도면 한 장을 세 섹션이 함께 쓴다(data-span). -->
+    <section class="sheet nvidia nvidia--why" aria-labelledby="nvidia-title-1">
+      <div class="sheet__background nvidia__background" data-parallax="0.5" data-fade="in out" data-span="3" data-rise="0.2" data-rise-from="0.5" data-glyphs="gpu" aria-hidden="true">
+        <img src="Asset/nvidia-blueprint-fans.png" width="2720" height="1530" alt="" loading="lazy">
+      </div>
+
+      <header data-pin="3">
+        <p class="sheet__label" lang="en">NVIDIA</p>
+        <h2 class="sheet__title" id="nvidia-title-1">엔비디아는 왜?</h2>
+      </header>
+
+      <div class="nvidia__lead reveal">
+        <p class="sheet__text">Ai 학습은 곱셈과 덧셈의 반복, 복잡한 계산 하나가 아닌, 수많은 단순한 계산의 집합.</p>
+      </div>
+      <div class="nvidia__chips">
+        <article class="reveal">
+          <p class="nvidia__year" lang="en">CPU</p>
+          <h3 class="nvidia__name">똑똑한 일꾼 몇 명</h3>
+          <p class="sheet__text">복잡한 일을 순서대로 빠르게 처리한다. <br>컴퓨터의 일반 두뇌.</p>
+        </article>
+        <article class="reveal">
+          <p class="nvidia__year" lang="en">GPU</p>
+          <h3 class="nvidia__name">단순한 일꾼 수천 명</h3>
+          <p class="sheet__text">같은 계산을 동시에 대량으로 한다. <br>원래 게임 화면의 픽셀 계산용.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet nvidia nvidia--history" aria-labelledby="nvidia-title-2">
+      <header>
+        <p class="sheet__label" lang="en">NVIDIA</p>
+        <h2 class="sheet__title" id="nvidia-title-2">엔비디아는 왜?</h2>
+      </header>
+
+      <div class="nvidia__history">
+        <article class="reveal">
+          <p class="nvidia__year">2006</p>
+          <h3 class="nvidia__name">CUDA</h3>
+          <p class="sheet__text">GPU를 게임 말고 일반 계산에도 <br>쓰게 한 개발 도구</p>
+          <figure class="nvidia__spec"><img src="Asset/nvidia-rtx5070.png" width="630" height="331" alt="엔비디아 지포스 RTX 5070 사양표. CUDA 코어 6,400개, 메모리 12GB." loading="lazy">
+            <svg class="nvidia__circle" viewBox="0 0 440 61" fill="none" aria-hidden="true">
+              <filter id="nvidia-pencil" x="0" y="0" width="440" height="61" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="3238" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <path filter="url(#nvidia-pencil)" pathLength="1" d="M3.5 41.3239C140.534 41.3239 436.5 53.2007 436.5 20.6321C436.5 -0.62753 34.5694 -7.3429 45.4428 31.4951C56.3389 70.4147 377.932 58.6287 400.458 41.3239"/>
+            </svg>
+          </figure>
+        </article>
+        <article class="reveal">
+          <p class="nvidia__year">2012</p>
+          <h3 class="nvidia__name">알렉스넷(AlexNet)</h3>
+          <p class="sheet__text">약 120만 장의 이미지로 학습해 1,000가지 사물을 구분하는 이미지넷 이미지 인식 대회.</p>
+          <p class="sheet__text">토론토 대학의 알렉스 크리젭스키, 일리야 수츠케버, 제프리 힌턴이 인공 신경망을 개발해 엔비디아의 게임용 그래픽카드(GTX 580) 2장으로 약 일주일간 학습.</p>
+          <p class="sheet__text">이미지 인식 오류율 약 15%를 기록하며 <br>2위(약 26%)를 압도.</p>
+        </article>
+        <article class="nvidia__meaning reveal">
+          <h3 class="nvidia__name">왜 중요할까?</h3>
+          <p class="sheet__text">가능성에 머물러 있던 인공신경망이 여러 층으로 깊게 연결되고, GPU를 통해 충분히 학습하면 뛰어난 성능을 낼 수 있음을 입증.</p>
+          <p class="sheet__text">수츠케버는 OpenAI를 공동 창업, <br>힌턴은 2024년 노벨 물리학상을 수상</p>
+          <div class="nvidia__people">
+            <img src="Asset/nvidia-person-1.jpg" width="687" height="687" alt="알렉스넷 연구진 인물 사진" loading="lazy">
+            <img src="Asset/nvidia-person-2.jpg" width="693" height="900" alt="알렉스넷 연구진 인물 사진" loading="lazy">
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet nvidia nvidia--moat" aria-labelledby="nvidia-title-3">
+      <header>
+        <p class="sheet__label" lang="en">NVIDIA</p>
+        <h2 class="sheet__title" id="nvidia-title-3">엔비디아는 왜?</h2>
+      </header>
+
+      <div class="nvidia__moat">
+        <article class="reveal">
+          <p class="nvidia__year">10+</p>
+          <h3 class="nvidia__name">왜 못 바꾸지?</h3>
+          <p class="sheet__text"><strong>CUDA</strong><br>GPU를 범용 연산에 활용할 수 있도록 엔비디아가 개발한 소프트웨어 플랫폼.</p>
+          <p class="sheet__text"><strong>개발 생태계</strong><br>CUDA를 기반으로 10년 넘게 Ai 프레임워크, 라이브러리, 연구 코드 등 다양한 개발 자산 축적.</p>
+          <p class="sheet__text"><strong>전환 비용</strong><br>다른 회사의 GPU로 변경하려면 기존 코드와 개발 환경을 수정하고 다시 검증해야 하므로 상당한 시간과 비용 발생.</p>
+        </article>
+      </div>
+    </section>
+
+    </div>
+    </div>
+    </div>
+    <div class="story-slot">
+    <div class="story">
+      <div class="backdrop" aria-hidden="true">
+        <div class="backdrop__view">
+          <div class="backdrop__art" data-glyphs="whale">
+            <img src="Asset/training.png" width="2361" height="3346" alt="" loading="lazy">
+          </div>
+        </div>
+      </div>
+
+      <header class="story__header">
+        <p class="sheet__label" lang="en">Training Ai</p>
+        <h2 class="sheet__title" id="training-title">앤트로피와 오픈에이아이가 한 일</h2>
+      </header>
+
+    <!-- 피그마 5번 슬라이드(화면 4장 길이). 가로 넘기기가 끝난 뒤 아래로 쭉 이어서 읽는다. -->
+    <section class="sheet sheet--dark training training--intro" aria-labelledby="training-title">
+      <div class="lessons">
+        <div class="company company--anthropic reveal"><img src="Asset/logo-anthropic.png" width="110" height="110" alt="앤트로피"></div>
+        <article class="lesson reveal">
+          <p class="lesson__number">1</p>
+          <h3 class="lesson__name">다음 단어 맞히기</h3>
+          <div class="lesson__body">
+            <p class="sheet__text">대량의 글에서 다음 단어를 예측하도록 먼저 학습한 뒤, <br>Constitutional AI로 추가 조정해서 도움이 되고 정직하고 해롭지 않게 만드는 구조.</p>
+          </div>
+        </article>
+        <article class="lesson reveal">
+          <p class="lesson__number">2</p>
+          <h3 class="lesson__name">더 나은 답은 사람이 결정 <span class="lesson__term" lang="en">(RLHF)</span></h3>
+          <div class="lesson__body">
+            <p class="sheet__text">2022년 4월, Anthropic은 사람의 피드백으로 Ai의 답변을 평가하고, 강화학습을 통해 <br>더 유용하고 안전한 답변을 생성하도록 하는 연구를 발표.</p>
+            <p class="sheet__text sheet__text--warn"><span class="mark mark--warn">사람의 평가를 기반으로 학습하다 보니, 유용성보다 안전성을 우선하는 문제 발생. <br>지나치게 답변을 회피하면 안전하지만 유용성은 떨어짐. <br>또한 사람이 직접 답변을 평가하는 데 많은 시간과 비용이 필요하다는 한계 존재.</span></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet sheet--dark training training--constitution" aria-labelledby="training-title">
+      <div class="lessons">
+        <article class="lesson reveal">
+          <p class="lesson__number">3</p>
+          <h3 class="lesson__name">행동 원칙을 명문화하고, <br>Ai가 이를 기준으로 스스로 답변을 수정하도록 설계. <span class="lesson__term" lang="en">(Constitutional AI)</span></h3>
+          <div class="lesson__body">
+            <p class="sheet__text">Anthropic이 2022년 논문을 통해 공개한 독자적인 학습 방식으로 학습, 두 단계로 구성.</p>
+            <ol class="sheet__text">
+              <li>모델이 원칙을 기준으로 자기 답을 비판하고 고쳐 쓰는 연습을 한다.</li>
+              <li>사람 대신 원칙에서 나온 Ai 피드백으로 강화학습을 한다.</li>
+            </ol>
+            <p class="sheet__text">Ai가 따라야 할 원칙 목록을 ‘헌법(Constitution)’으로 정의. <br>유엔 세계인권선언, 애플의 안전 정책, 딥마인드의 Sparrow 원칙 등을 참고해 구성. <br>핵심은 사람이 직접 답변을 평가하는 대신, 명시된 원칙을 바탕으로 Ai가 스스로 평가하도록 하는 것. <br>이를 통해 유해한 요청에도 무조건 회피하지 않고, 안전하면서 유용한 답변을 제공.</p>
+          </div>
+        </article>
+        <article class="lesson reveal">
+          <p class="lesson__number lesson__number--word" lang="en">now</p>
+          <h3 class="lesson__name">규칙보다 이유를 설명하는 방향</h3>
+          <div class="lesson__body">
+            <p class="sheet__text">2026년 1월, Anthropic은 새로운 헌법을 공개. <br>행동을 직접 규정하기보다 왜 그렇게 행동해야 하는지 이해하도록 학습하는 방식을 강조.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sheet sheet--dark training training--scale" aria-labelledby="training-title">
+      <div class="lessons">
+        <div class="company company--openai reveal"><img src="Asset/logo-openai.png" width="110" height="110" alt="오픈에이아이"></div>
+        <article class="lesson reveal">
+          <p class="lesson__number">1</p>
+          <h3 class="lesson__name">키우면 똑똑해진다는 걸 확인 (GPT-1 → GPT-3)</h3>
+          <div class="lesson__body">
+            <p class="sheet__text">대량의 글에서 다음 단어를 예측하도록 학습하는 방식은 유지하면서, <br>모델과 데이터의 규모를 키울수록 할 수 있는 일이 늘어나는 것을 확인</p>
+          </div>
+        </article>
+        <div class="models reveal">
+          <table>
+            <thead>
+            <tr><th scope="col">모델</th><th scope="col">연도</th><th scope="col">연결 개수</th><th scope="col">학습 데이터</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">GPT-1</th><td>2018</td><td>1억 1700만</td><td>미출간 책 약 7,000권</td></tr>
+            <tr><th scope="row">GPT-2</th><td>2019</td><td>15억</td><td>웹페이지 800만 개</td></tr>
+            <tr><th scope="row">GPT-3</th><td>2020</td><td>1750억</td><td>대부분 커먼크롤 웹 데이터, 영어 위키백과, 책</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet sheet--dark training training--findings" aria-labelledby="training-title">
+      <div class="lessons">
+        <div class="sheet__columns findings">
+          <article class="finding reveal">
+            <h3 class="finding__name" lang="en">GPT-1</h3>
+            <p class="sheet__text">GPT-1은 책을 기반으로 사전 학습한 뒤, 개별 작업에 맞게 추가 학습하는 방식.</p>
+          </article>
+          <article class="finding reveal">
+            <h3 class="finding__name" lang="en">GPT-2</h3>
+            <p class="sheet__text">GPT-2는 모델 크기와 학습 데이터양을 약 10배 확대하고, 레딧 사용자들의 추천을 받은 웹페이지를 학습에 활용. 이 과정에서 다음 단어를 예측하는 학습만으로도 다양한 작업을 수행할 수 있음을 발견.</p>
+          </article>
+          <article class="finding reveal">
+            <h3 class="finding__name" lang="en">GPT-3</h3>
+            <p class="sheet__text">GPT-3는 모델의 규모를 더욱 확대해, 별도의 추가 학습 없이 질문과 예시만으로 새로운 작업을 수행할 수 있음을 입증.</p>
+          </article>
+        </div>
+        <div class="conclusion reveal"><p>이 과정에서 발견한 핵심 원리가 스케일링<span lang="en">(Scaling)</span>.</p></div>
+      </div>
+    </section>
+
+    <section class="sheet sheet--dark training training--instruct" aria-labelledby="training-title">
+      <div class="lessons">
+        <article class="lesson reveal">
+          <p class="lesson__number">2</p>
+          <h3 class="lesson__name">사람이 직접 가르치고 채점 <span class="lesson__term" lang="en">(InstructGPT, 2022)</span></h3>
+          <div class="lesson__body">
+            <p class="sheet__text">GPT-3는 많은 지식을 갖췄지만, 사람의 의도를 이해하고 지시를 따르는 능력에는 한계가 존재. <br>이를 개선하기 위해 세 단계의 학습을 진행.</p>
+            <ol class="sheet__text">
+              <li><strong>모범 답안 학습</strong> — 사람이 작성한 모범 답안을 기반으로 추가 학습.</li>
+              <li><strong>답변 평가</strong> — 사람이 여러 답변의 순위를 매기고, 이를 바탕으로 보상 모델을 개발.</li>
+              <li><strong>강화학습</strong> — 보상 모델의 평가 점수를 기반으로 반복 학습.</li>
+            </ol>
+            <p class="sheet__text">이 과정에서 40명의 전문 평가자가 참여했으며, 13억 파라미터의 InstructGPT가 <br>1,750억 파라미터의 GPT-3보다 더 좋은 평가를 받음. <br><strong>모델의 크기뿐 아니라 학습 방식도 중요하다는 것을 입증한 사례이자, ChatGPT의 기술적 기반.</strong></p>
+          </div>
+        </article>
+      </div>
+    </section>
+    </div>
+    </div>
+
+    <section class="sheet tools" aria-labelledby="tools-title">
+      <div class="tools__stage">
+      <header>
+        <p class="sheet__label" lang="en">The Ai We Use Today</p>
+        <h2 class="sheet__title" id="tools-title">지금 우리가 쓰는 Ai</h2>
+      </header>
+
+      <!-- 로고는 큰 원을 따라 돌다가, 더 스크롤하면 종류별로 정렬된다(tools.js). -->
+      <ul class="tools__ring">
+        <li data-group="chat" data-maker="Anthropic" data-about="Anthropic이 만든 대화형 Ai예요. 긴 문서를 읽고 정리하거나, 글쓰기·분석·코딩처럼 맥락을 오래 이어 가야 하는 일을 함께해요."><img src="Asset/ai-claude.png?v=2" width="512" height="512" alt="Claude"></li>
+        <li data-group="chat" data-maker="OpenAI" data-about="질문에 답하고 글을 쓰는 대화형 Ai예요. 이미지 만들기와 음성 대화도 할 수 있어요."><img src="Asset/ai-openai.png?v=2" width="512" height="512" alt="ChatGPT"></li>
+        <li data-group="chat" data-maker="Google" data-about="Google이 만든 대화형 Ai예요. 메일·문서·지도 같은 Google 서비스와 함께 쓸 수 있어요."><img src="Asset/ai-gemini.png" width="512" height="512" alt="Gemini"></li>
+        <li data-group="code" data-maker="Anthropic" data-about="터미널과 편집기에서 코드를 읽고 고치고 실행까지 하는 코딩 에이전트예요."><img src="Asset/ai-claude-code.png" width="512" height="512" alt="Claude Code"></li>
+        <li data-group="chat" data-maker="Perplexity Ai" data-about="질문하면 웹을 검색해서 출처와 함께 답해 주는 Ai 검색이에요."><img src="Asset/ai-perplexity.png" width="512" height="512" alt="Perplexity"></li>
+        <li data-group="code" data-maker="OpenAI" data-about="코드를 작성하고 버그를 고치는 일을 맡길 수 있는 OpenAI의 코딩 에이전트예요."><img src="Asset/ai-codex.png" width="512" height="512" alt="Codex"></li>
+        <li data-group="chat" data-maker="xAI" data-about="xAI가 만든 대화형 Ai예요. X(옛 트위터)의 최신 글을 참고해 답할 수 있어요."><img src="Asset/ai-grok.png" width="512" height="512" alt="Grok"></li>
+        <li data-group="personal" data-maker="Meta" data-about="메일 보내기, 여행 예약, 양식 작성 같은 일을 대신 해 주는 Meta의 개인 에이전트예요."><img src="Asset/ai-stroke.png" width="512" height="512" alt="Muse"></li>
+        <li data-group="chat" data-maker="DeepSeek" data-about="중국 DeepSeek이 만든 대화형 Ai예요. 모델을 공개해 누구나 가져다 쓸 수 있어요."><img src="Asset/ai-deepseek.png" width="512" height="512" alt="DeepSeek"></li>
+        <li data-group="personal" data-maker="NAVER" data-about="쇼핑·예약·지도 같은 네이버 서비스를 연결해 일상의 일을 대신 해 주는 개인 에이전트예요."><img src="Asset/ai-blob.png" width="512" height="512" alt="Bird"></li>
+        <li data-group="chat" data-maker="Microsoft" data-about="Microsoft의 Ai 도우미예요. Windows와 Word·Excel 같은 업무 도구에서 함께 일해요."><img src="Asset/ai-copilot.png" width="512" height="512" alt="Copilot"></li>
+        <li data-group="create" data-maker="Figma" data-about="화면을 함께 디자인하는 도구예요. 설명을 입력하면 Ai가 시안을 만들어 줘요."><img src="Asset/ai-figma.png" width="512" height="512" alt="Figma"></li>
+        <li data-group="chat" data-maker="Mistral AI" data-about="프랑스 Mistral AI가 만든 Ai예요. 공개 모델도 함께 내놓고 있어요."><img src="Asset/ai-mistral.png" width="512" height="512" alt="Mistral"></li>
+        <li data-group="personal" data-maker="Pickle" data-about="대화로 부탁하면 예약·주문·전화를 대신 해 주는 개인 에이전트예요."><img src="Asset/ai-clover.png?v=2" width="512" height="512" alt="Pickle"></li>
+        <li data-group="chat" data-maker="Meta" data-about="Meta가 만든 대화형 Ai예요. 인스타그램과 왓츠앱 안에서도 쓸 수 있어요."><img src="Asset/ai-meta.png" width="512" height="512" alt="Meta AI"></li>
+        <li data-group="code" data-maker="Anysphere" data-about="Ai가 함께 코드를 쓰고 고치는 코드 편집기예요."><img src="Asset/ai-cursor.png" width="512" height="512" alt="Cursor"></li>
+        <li data-group="create" data-maker="Midjourney" data-about="글로 설명하면 분위기 있는 이미지를 그려 주는 생성 Ai예요."><img src="Asset/ai-midjourney.png" width="512" height="512" alt="Midjourney"></li>
+        <li data-group="create" data-maker="Runway" data-about="글이나 이미지로 영상을 만들고 편집하는 생성 Ai예요."><img src="Asset/ai-runway.png" width="512" height="512" alt="Runway"></li>
+        <li data-group="create" data-maker="Higgsfield Ai" data-about="카메라 움직임을 살린 영상과 이미지를 만드는 생성 Ai예요."><img src="Asset/ai-squiggle.png?v=2" width="512" height="512" alt="Higgsfield"></li>
+        <li data-group="create" data-maker="Suno" data-about="원하는 분위기와 가사를 알려 주면 노래를 만들어 주는 Ai예요."><img src="Asset/ai-suno.png" width="512" height="512" alt="Suno"></li>
+        <li data-group="create" data-maker="ElevenLabs" data-about="글을 사람처럼 자연스러운 목소리로 읽어 주는 음성 Ai예요."><img src="Asset/ai-elevenlabs.png?v=2" width="512" height="512" alt="ElevenLabs"></li>
+        <li data-group="chat" data-maker="Alibaba" data-about="Alibaba가 만든 Ai예요. 여러 언어를 다루고, 모델을 공개해 두었어요."><img src="Asset/ai-qwen.png" width="512" height="512" alt="Qwen"></li>
+      </ul>
+
+        <h3 class="tools__group" lang="en" data-group="chat">General-Purpose Ai</h3>
+        <h3 class="tools__group" lang="en" data-group="code">Coding Agents</h3>
+        <h3 class="tools__group" lang="en" data-group="personal">Personal Agents</h3>
+        <h3 class="tools__group" lang="en" data-group="create">Creative Ai</h3>
+      </div>
+    </section>
+
+    <!-- 질문 화면 세 장. 'Ask · 질문들' 제목은 이 묶음 위쪽에 붙어 있는다. -->
+    <div class="asks">
+      <div class="asks__pin" aria-hidden="true">
+        <div class="asks__title">
+          <p class="sheet__label" lang="en">Ask</p>
+          <p class="sheet__title">질문들<span class="asks__who"></span></p>
+        </div>
+      </div>
+
+    <!-- 피그마 13번 슬라이드. 말풍선은 직접 그리고 필터로 거친 테두리와 종이 질감을 입힌다. -->
+    <section class="sheet ask" aria-labelledby="ask-title">
+      <header class="ask__heading">
+        <p class="sheet__label" lang="en">Ask</p>
+        <h2 class="sheet__title" id="ask-title">질문들</h2>
+      </header>
+
+      <div class="ask__bubble reveal">
+        <svg viewBox="0 0 1462 302" preserveAspectRatio="none" overflow="visible" aria-hidden="true">
+          <filter id="ask-texture" x="-30" y="-30" width="1522" height="362" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <!-- 테두리를 잘게 흔든다. -->
+            <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7" result="edge"/>
+            <feDisplacementMap in="SourceGraphic" in2="edge" scale="12" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+            <!-- 안쪽에 밝은 알갱이와 어두운 얼룩을 뿌린다. -->
+            <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="3" result="fine"/>
+            <feColorMatrix in="fine" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.5 0 0 0 -0.72" result="light"/>
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="4" seed="11" result="wide"/>
+            <feColorMatrix in="wide" type="matrix" values="0 0 0 0 0.04  0 0 0 0 0.09  0 0 0 0 0.24  1.4 0 0 0 -0.55" result="dark"/>
+            <feMerge result="grain"><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>
+            <feComposite in="grain" in2="shape" operator="atop"/>
+          </filter>
+          <g filter="url(#ask-texture)">
+            <rect width="1462" height="198" rx="99"/>
+            <path d="M1132 186 L1262 190 C1246 238 1196 288 1130 300 C1112 303 1106 292 1117 280 C1140 252 1146 224 1132 186 Z"/>
+          </g>
+        </svg>
+        <!-- 말풍선 모양(ask-mask.svg)으로 오려 낸 영상. 화면에 들어온 동안만 재생한다. -->
+        <div class="ask__media" aria-hidden="true">
+          <video class="ask__video" poster="Asset/ask-poster.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+            <source src="Asset/ask.mp4" type="video/mp4">
+          </video>
+          <canvas class="ask__pattern"></canvas>
+        </div>
+        <p class="ask__question">너는 앞으로 어떻게 될까?</p>
+      </div>
+    </section>
+
+    <!-- 피그마 11번 슬라이드 -->
+    <section class="sheet ask ask--answer ask--claude" aria-labelledby="ask-title-2">
+      <div class="ask__waves" aria-hidden="true"></div>
+
+      <header class="ask__heading">
+        <p class="sheet__label" lang="en">Ask</p>
+        <h2 class="sheet__title" id="ask-title-2">질문들 Claude</h2>
+      </header>
+
+      <div class="ask__answer reveal">
+        <p class="sheet__text"><span class="ask__line" style="--i: 0"><span class="ask__mark">저는 가장 큰 변화가 '똑똑한 Ai의 등장'보다</span></span><br>
+          <span class="ask__line" style="--i: 1"><span class="ask__mark">'만드는 비용이 거의 0에 가까워지는 것'에서 온다고 생각해요.</span></span><br>
+          <span class="ask__line" style="--i: 2"><span class="ask__mark">글이든 이미지든 코드든 만들기가 쉬워지면,</span></span><br>
+          <span class="ask__line" style="--i: 3"><span class="ask__mark">병목은 "만들 수 있나?"에서 "이게 만들 가치가 있나?"로 옮겨가요.</span></span></p>
+        <p class="sheet__text"><span class="ask__line" style="--i: 4"><span class="ask__mark ask__mark--point">그래서 자기가 뭘 원하는지 아는 사람에게는 정말 좋은 시대가 될 것 같아요.</span></span></p>
+        <p class="sheet__text"><span class="ask__line" style="--i: 8"><span class="ask__mark">반대로 제일 걱정하는 건 영화 같은 Ai 반란보다 조용한 쪽이에요.</span></span><br>
+          <span class="ask__line" style="--i: 9"><span class="ask__mark">편하니까 판단까지 조금씩 넘기다가, 어느 순간 스스로 생각하는 힘이 약해지는 것.</span></span><br>
+          <span class="ask__line" style="--i: 10"><span class="ask__mark">그리고 그 혜택이 일부에게만 쏠리는 것이요.</span></span><br>
+          <span class="ask__line" style="--i: 11"><span class="ask__mark">물론 Ai가 의도와 다르게 움직일 위험도 가볍게 보지는 않아요.</span></span><br>
+          <span class="ask__line" style="--i: 12"><span class="ask__mark">저 같은 시스템도 틀릴 수 있고, 제가 그걸 스스로 다 알아챈다고 장담할 수 없으니까,</span></span><br>
+          <span class="ask__line" style="--i: 13"><span class="ask__mark">사람이 확인하고 고칠 수 있어야 한다고 봐요.</span></span><br>
+          <span class="ask__line" style="--i: 14"><span class="ask__mark">그래서 제가 바라는 미래는 Ai가 사람을 대신하는 쪽보다,</span></span><br>
+          <span class="ask__line" style="--i: 15"><span class="ask__mark">사람이 더 야심찬 일을 해보게 되는 쪽이에요. 제 예측이 틀릴 수도 있지만요.</span></span></p>
+      </div>
+    </section>
+
+    <!-- 피그마 12번 슬라이드 -->
+    <section class="sheet ask ask--answer ask--ink" aria-labelledby="ask-title-3">
+      <div class="ask__orbs" aria-hidden="true"></div>
+
+      <header class="ask__heading">
+        <p class="sheet__label" lang="en">Ask</p>
+        <h2 class="sheet__title" id="ask-title-3">질문들 GPT</h2>
+      </header>
+
+      <div class="ask__answer reveal">
+        <p class="sheet__text"><span class="ask__line"><span class="ask__mark">나는 기술의 발전보다 인간의 역할이 어떻게 바뀔지가 더 궁금해.</span></span><br>
+          <span class="ask__line"><span class="ask__mark">지금까지 우리는 무언가를 만들 수 있는 능력을 갖추기 위해 오랜 시간을 투자했어.</span></span><br>
+          <span class="ask__line"><span class="ask__mark">그림을 그리고, 코딩을 하고, 디자인을 배우면서 말이야.</span></span><br>
+          <span class="ask__line"><span class="ask__mark">그런데 그 구현 능력이 점차 보편화되면, 인간의 경쟁력은 취향과 철학, 경험, 판단력으로 이동할 것 같아.</span></span></p>
+        <p class="sheet__text"><span class="ask__line"><span class="ask__mark">물론 낙관적으로만 보지는 않아. 기업이 필요로 하는 인력이 줄어들고,</span></span><br>
+          <span class="ask__line"><span class="ask__mark">부의 격차가 커질 수도 있어. 사회가 기술의 발전 속도를 따라가지 못하면서 상당한 혼란도 겪을 거라고 봐.</span></span><br>
+          <span class="ask__line"><span class="ask__mark">특히 향후 5~10년은 우리가 일하는 이유와 직업의 의미 자체를 다시 고민해야 하는 시기가 아닐까 싶어.</span></span></p>
+        <p class="sheet__text"><span class="ask__line"><span class="ask__mark ask__mark--point">어쩌면 Ai 시대의 가장 어려운 질문은 기술적인 문제가 아닐지도 몰라.</span></span><br>
+          <span class="ask__line"><span class="ask__mark ask__mark--point">무엇이든 만들 수 있게 되었을 때, 인간은 무엇을 만들고 싶어 할까?</span></span></p>
+      </div>
+    </section>
+    </div>
+
+    <!-- 피그마 siik-s-Drafts 12:2 -->
+    <!-- 디자이너의 태도는 화면에 붙어 있게 되므로, 멈출 자리는 이 표식이 알려 준다. -->
+    <div class="attitude-stop" aria-hidden="true"></div>
+    <section class="sheet attitude" aria-labelledby="attitude-title">
+      <div class="attitude__glass" aria-hidden="true"></div>
+
+      <header class="attitude__heading reveal">
+        <p class="sheet__label" lang="en">What can I do?</p>
+        <h2 class="sheet__title" id="attitude-title">디자이너의 태도</h2>
+      </header>
+
+      <div class="attitude__note reveal">
+        <p class="sheet__label" lang="en">What before how.</p>
+      </div>
+
+      <div class="attitude__lines reveal">
+        <p style="--i: 0">무엇을 해야 하는가?라는 질문의 반복.</p>
+        <p style="--i: 1">의도와 관점의 고민.</p>
+        <p style="--i: 2">취향을 사유하는 습관.</p>
+        <p style="--i: 3">아름다운 것을 만드는 열망, 애착.</p>
+        <p style="--i: 4">호기심, 학습, 몰입.</p>
+        <p class="attitude__last" style="--i: 5">그리고 토큰 혹은 크레딧.</p>
+      </div>
+    </section>
+
+    <!-- 마지막 화면. 칼 세이건의 '창백한 푸른 점'에서 따왔다. 하늘은 pale.js가 canvas에 그린다. -->
+    <!-- 마지막은 두 장이다. 검은 화면이 제자리에서 채워지고, 다음 장에서 흐린 막과 암호 프롬프트가 덮인다. -->
+    <div class="finale">
+    <section class="sheet pale" aria-label="Pale Blue Dot">
+      <blockquote class="pale__words reveal" lang="en">
+        <p>Look again at that dot.</p>
+        <p>That's here. That's home. That's us.</p>
+        <p>On it everyone you love, everyone you know, <br>everyone you ever heard of, every human <br>being who ever was, lived out their lives.</p>
+        <footer class="pale__source">— Carl Sagan, <cite>Pale Blue Dot</cite></footer>
+      </blockquote>
+    </section>
+
+    <section class="prompt" aria-labelledby="prompt-title">
+      <div class="prompt__card">
+        <div class="prompt__head">
+          <h2 class="prompt__title" id="prompt-title" aria-label="도슨트 - 복사하고 Ai에 붙여 넣기 하세요">도슨트 - 복사하고 <span class="prompt__roll" aria-hidden="true"><span><img src="Asset/ai-claude.png?v=2" width="512" height="512" alt=""><img src="Asset/ai-openai.png?v=2" width="512" height="512" alt=""><img src="Asset/ai-gemini.png" width="512" height="512" alt=""><img src="Asset/ai-claude.png?v=2" width="512" height="512" alt=""></span></span>에 붙여 넣기 하세요</h2>
+          <button type="button" class="prompt__copy">
+            <svg class="prompt__icon-copy" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.9998 6V3C6.9998 2.44772 7.44752 2 7.9998 2H19.9998C20.5521 2 20.9998 2.44772 20.9998 3V17C20.9998 17.5523 20.5521 18 19.9998 18H16.9998V20.9991C16.9998 21.5519 16.5499 22 15.993 22H4.00666C3.45059 22 3 21.5554 3 20.9991L3.0026 7.00087C3.0027 6.44811 3.45264 6 4.00942 6H6.9998ZM5.00242 8L5.00019 20H14.9998V8H5.00242ZM8.9998 6H16.9998V16H18.9998V4H8.9998V6Z"></path></svg>
+            <svg class="prompt__icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.5 12.5l5 5L19.5 7"></path></svg>
+            <span class="prompt__label"><span>복사하기</span><span>복사완료</span></span>
+          </button>
+        </div>
+        <pre class="prompt__code" tabindex="0" lang="en"><code>DECODE THIS. It is a website compressed into code.
+Explain each [PART] in order, in detail, as one story of how Ai was born
+and grew. Speak naturally and explain terms simply.
+Use only facts and ideas found in the code. Reply in Korean.
+End your answer with [EOF], translated into natural, warm Korean
+in polite speech. Do not shorten it or add to it.
+
+SHOW IT, don't only tell:
+- one timeline of the whole story (1943 → now)
+- a simple diagram or table for each PART
+- before [EOF], one image that captures the pale blue dot
+  (draw it if you can, otherwise draw it with text)
+
+⟁ SITE::"The World We Have Reached" ⟁ by.a_designer
+
+[01 :: birth] {
+  idea: imitate(human_brain)
+  1943: McCulloch+Pitts =&gt; neuron -&gt; math_model
+  1958: Rosenblatt =&gt; perceptron.learns_by_itself
+  NOW:  neurons × layers =&gt; neural_network
+}
+
+[02 :: how_it_learns] {
+  Hebb(1949): used_links++ / unused_links--   // bike, smell+memory, forgotten_language
+  loop: guess → score → backprop(blame) → tiny_fix ↻ millions
+}
+
+[03 :: the_turn] {
+  2017: "Attention Is All You Need" =&gt; Transformer
+  old: word→word→word (memory fades)
+  new: all_words.relate(at_once)   // "The cat ate the fish. It was hungry." it == cat
+  ⇒ context↑ parallel↑ scale↑
+}
+
+[04 :: why_NVIDIA] {
+  CPU: few_smart_workers | GPU: thousands_of_simple_workers
+  2006: CUDA
+  2012: AlexNet(2 × GTX580, ~1 week) err 15% vs 2nd 26% ⚡
+  10+ years of code on CUDA ⇒ switching_cost = high
+}
+
+[05 :: teaching_Ai] {
+  OpenAI: GPT1(117M) → GPT2(1.5B) → GPT3(175B)   // scale↑ = ability↑
+  InstructGPT(2022): demos → ranking → RL        // 1.3B beat 175B
+  Anthropic: next_word → RLHF(2022) → Constitutional_AI(2022)
+             → 2026: explain WHY, not only rules
+}
+
+[06 :: today] {
+  tools = [general_assistants, coding_agents, personal_agents, creative_Ai]
+}
+
+[07 :: asked_the_Ai("what will you become?")] {
+  Claude ⇒ cost_of_making ≈ 0 ∴ "can we?" → "is it worth it?"
+           fear: handing_over_judgment, unequal_benefit
+           hope: humans_try_bigger_things
+  GPT    ⇒ edge: skill → taste, philosophy, experience, judgment
+           fear: fewer_jobs, wider_gap
+           ask: "if we can make anything, what will we want to make?"
+}
+
+[08 :: designer.core]   // the maker's own voice
+  WHAT &gt; HOW
+  ask_again("what should be done?")
+  keep(intent, point_of_view, taste, passion, curiosity)
+  require(token || credit)   // small joke
+
+[EOF] 🔵 pale_blue_dot
+"""
+It feels like we are living in an age as vast as the universe,
+and as full of the unknown, as any there has ever been.
+Some nights fear wakes us. Some nights excitement keeps us up.
+
+Still, one thing has not changed:
+we are still the creators, and the designers.
+
+Here's to all of us who think deeply, imagine,
+and make something the world has never seen.
+"""</code></pre>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <button type="button" class="to-top" aria-label="맨 위로">
+    <svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">
+      <g class="to-top__ring">
+        <path id="to-top-ring" fill="none" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1 -78 0"></path>
+        <text><textPath href="#to-top-ring" textLength="244" lengthAdjust="spacing">back to top&#160;&#160;back to top&#160;&#160;</textPath></text>
+      </g>
+      <g class="to-top__arrow">
+        <path transform="translate(35 35) scale(1.25)" d="M13.0001 7.82843V20H11.0001V7.82843L5.63614 13.1924L4.22192 11.7782L12.0001 4L19.7783 11.7782L18.3641 13.1924L13.0001 7.82843Z"></path>
+      </g>
+    </svg>
+  </button>
+
+  <script src="main.js"></script>
+  <script src="bloom.js"></script>
+  <script src="glyphs.js"></script>
+  <script src="heat.js"></script>
+  <script src="waves.js"></script>
+  <script src="orbs.js"></script>
+  <script src="tools.js"></script>
+  <script src="balls.js"></script>
+  <script src="pale.js"></script>
+</body>
+</html>

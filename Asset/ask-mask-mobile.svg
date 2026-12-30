@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 654 256" width="654" height="256" preserveAspectRatio="none">
+  <filter id="edge" x="-30" y="-30" width="1522" height="362" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <g filter="url(#edge)">
+    <rect width="654" height="168" rx="84"/>
+    <path d="M525 160 L590 162 C582 186 557 211 524 217 C515 218 512 213 517 207 C529 193 532 179 525 160 Z"/>
+  </g>
+</svg>
