@@ -216,7 +216,9 @@ for (const figure of document.querySelectorAll('.example__photo')) {
   let frame = 0;
   let coolAt = 0; // 마우스가 나간 뒤 이 시각까지만 더 그린다.
 
-  const upgrade = () => {
+  const upgrade = async () => {
+    await image.decode().catch(() => {});
+    await calm(); // 스크롤이 쉬는 틈에 한다(main.js).
     heat = createHeatCanvas(image);
     if (!heat) return;
     heat.canvas.className = 'example__thermal';

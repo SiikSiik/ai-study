@@ -76,6 +76,12 @@
     });
   }
 
+  // 코사인은 한 장면에 수십만 번 쓰므로 표로 만들어 두고 찾아 쓴다.
+  const TABLE = 4096; // 2의 거듭제곱
+  const STEP = TABLE / (Math.PI * 2);
+  const cosine = Float32Array.from({ length: TABLE }, (_, i) => Math.cos(i / STEP));
+  const FPS = 60;
+
   let time = 7;
   let last = 0;
   let frame = 0;
@@ -97,12 +103,17 @@
     const shake = still.matches ? 0 : SHAKE * ratio;
     const beat = time * SHAKE_SPEED;
 
+    const count = active.length;
+    const sx = Float64Array.from(active, (source) => source.x);
+    const sy = Float64Array.from(active, (source) => source.y);
+    const sw = Float64Array.from(active, (source) => source.w);
+
     for (let i = 0; i < COUNT; i++) {
       let sum = 0;
-      for (const source of active) {
-        const dx = x[i] - source.x;
-        const dy = y[i] - source.y;
-        sum += source.w * Math.cos(Math.sqrt(dx * dx + dy * dy) * k - phase);
+      for (let s = 0; s < count; s++) {
+        const dx = x[i] - sx[s];
+        const dy = y[i] - sy[s];
+        sum += sw[s] * cosine[((Math.sqrt(dx * dx + dy * dy) * k - phase) * STEP) & (TABLE - 1)];
       }
       const height2 = (sum / total) ** 2;
       if (height2 < limit[i]) continue;
@@ -122,12 +133,13 @@
   }
 
   function step(now) {
+    frame = requestAnimationFrame(step);
+    if (now - last < 1000 / FPS - 3) return; // 120Hz 화면에서도 초당 60장이면 충분하다.
     const passed = Math.min(50, now - last) / 1000;
     time += passed;
     last = now;
     morph(passed);
     draw();
-    frame = requestAnimationFrame(step);
   }
 
   function resize() {

@@ -374,6 +374,7 @@ async function drawWithGlyphs(host) {
   const image = host.querySelector('img'); // 매 장면 새로 그리는 그림(live)에는 없다.
   if (image) image.loading = 'eager';
   if (image && !image.complete) await new Promise((done) => image.addEventListener('load', done, { once: true }));
+  if (image) await image.decode().catch(() => {}); // 압축 풀기는 화면을 멈추지 않고 미리 한다.
   await document.fonts.load('600 20px "Plus Jakarta Sans"').catch(() => {});
 
   const canvas = document.createElement('canvas');
@@ -744,6 +745,7 @@ async function drawWithGlyphs(host) {
     if (banded) context.restore();
   }
 
+  await calm();
   build(); // 그림을 읽을 수 없으면 여기서 멈추고 원래 그림이 남는다.
   host.append(canvas);
   host.style.setProperty('--art', look.art);
@@ -790,7 +792,12 @@ async function drawWithGlyphs(host) {
     if (visible) start();
   }, { threshold: [0, 0.001] });
   for (const section of sections) watcher.observe(section);
-  new ResizeObserver(() => { build(); draw(performance.now() / 1000, true); }).observe(host);
+  draw(performance.now() / 1000, true);
+  new ResizeObserver(() => {
+    if (host.clientWidth === width && host.clientHeight === height) return; // 지켜보기 시작할 때도 불리므로 두 번 만들지 않는다.
+    build();
+    draw(performance.now() / 1000, true);
+  }).observe(host);
   stillness.addEventListener('change', start);
 }
 

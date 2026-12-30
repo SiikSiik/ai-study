@@ -746,6 +746,30 @@ function glide(delta, floor) {
   requestAnimationFrame(step);
 }
 
+// ---------- 무거운 준비는 멈춰 있을 때 ----------
+// 큰 그림을 기호나 열화상으로 바꾸는 일은 한 번에 0.1초쯤 화면을 멈춘다. 그림이 도착하는 대로
+// 하지 않고, 인트로가 다 그려진 뒤 스크롤이 쉬는 틈에 하나씩 한다. 그전에는 원래 그림이 보인다.
+// 쓰는 법: await calm(); 다음 줄부터 바로 일한다. (glyphs.js, heat.js)
+const INTRO_MS = 4600; // 로고와 문구가 다 나타나는 때
+const CALM_MS = 200;   // 이만큼 스크롤이 없으면 멈춘 것으로 본다
+let lastScroll = -Infinity;
+let calmTurn = Promise.resolve();
+window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+
+function calm() {
+  calmTurn = calmTurn.then(() => new Promise((done) => {
+    const check = () => {
+      const now = performance.now();
+      const drawing = now < INTRO_MS && window.scrollY < 1;
+      if (drawing || turning || gliding || now - lastScroll < CALM_MS) setTimeout(check, 60);
+      else if (window.requestIdleCallback) requestIdleCallback(() => done(), { timeout: 300 });
+      else setTimeout(done, 30);
+    };
+    check();
+  }));
+  return calmTurn;
+}
+
 window.addEventListener('wheel', (event) => {
   // ctrl+휠은 화면 확대라서 건드리지 않는다.
   if (event.ctrlKey || !document.documentElement.classList.contains('is-paged')) return;
