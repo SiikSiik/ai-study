@@ -427,7 +427,9 @@ const pinnedHeaders = [...document.querySelectorAll('header[data-pin]')].map((he
   hold.append(pin);
   section.append(hold);
   holds.push({ hold, section, count });
-  return { header, section, count, copy };
+  const passing = allSheets.slice(first, first + count)
+    .flatMap((sheet) => [...sheet.children].filter((child) => !child.matches('header, .hold')));
+  return { header, section, count, copy, passing };
 });
 
 function measureHolds() {
@@ -603,11 +605,21 @@ function updateScroll() {
   entering = 0;
   for (const scene of scenes) updateScene(scene, width, height); // 문서 순서, 곧 위에서 아래 순서
 
-  for (const { header, section, count, copy } of pinnedHeaders) {
+  for (const { header, section, count, copy, passing } of pinnedHeaders) {
     const held = clamp(-section.getBoundingClientRect().left, 0, (count - 1) * width);
     header.style.translate = paged ? `${held}px 0` : '';
-    // 모바일 타이틀의 가림막은 화면 위에 붙은 뒤에만 나타나, 첫 줄과 그림을 가리지 않는다.
-    copy.style.setProperty('--veil', paged ? 0 : clamp(-section.getBoundingClientRect().top / 32, 0, 1).toFixed(3));
+    // 모바일: 타이틀 밑으로 지나가는 글만 그 자리에서 흐려진다. 배경 그림은 그대로 보인다.
+    const line = copy.getBoundingClientRect().bottom;
+    const soft = 24 * clamp(-section.getBoundingClientRect().top / 32, 0, 1);
+    for (const item of passing) {
+      const box = item.getBoundingClientRect();
+      const cut = line - box.top;
+      const hidden = !paged && narrow.matches && soft > 0 && cut + soft > 0 && box.bottom > 0;
+      item.classList.toggle('is-passing', hidden);
+      if (!hidden) continue;
+      item.style.setProperty('--cut', `${cut.toFixed(1)}px`);
+      item.style.setProperty('--cut-end', `${(cut + soft).toFixed(1)}px`);
+    }
   }
 
   for (const { element, section, speed, fade, span, rise, riseFrom, hold } of layers) {

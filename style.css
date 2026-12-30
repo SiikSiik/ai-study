@@ -312,20 +312,16 @@ html:not(.is-paged) .hold {
     z-index: 3;
   }
 
-  .hold__title::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: calc(100% + 24px);
-    z-index: -1;
-    opacity: var(--veil, 0);
-    background: linear-gradient(var(--color-paper) calc(100% - 24px), rgb(244 231 205 / 0));
-  }
-
   .hold__title {
     position: relative;
     isolation: isolate;
     padding: clamp(32px, 7 * var(--vh), 72px) 24px 8px;
+  }
+
+  /* 배경을 깔지 않고 글 자체를 타이틀 밑에서 흐려지게 한다. 위치는 main.js가 정한다. */
+  html:not(.is-paged) .is-passing {
+    -webkit-mask-image: linear-gradient(transparent var(--cut), #000 var(--cut-end));
+    mask-image: linear-gradient(transparent var(--cut), #000 var(--cut-end));
   }
 
   html:not(.is-paged) .sheet > header.is-held {
