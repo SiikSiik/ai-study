@@ -138,7 +138,10 @@ const ARTWORKS = {
     noise: 0.45,
     sway: 0.12,
     reach: 0, // 글을 읽는 배경이라 마우스에 반응하지 않는다.
-    bands: 4, // 화면을 가로 띠로 나눠 한 장면에 하나씩 돌아가며 그린다. 스크롤 중에도 멈추지 않는다.
+    // 그림이 화면보다 훨씬 커서, 캔버스는 보이는 만큼만 두고 그림을 따라 옮기며 그린다(WebGL).
+    // 값은 위아래로 더 그려 두는 폭(화면 높이 대비). 다음 장면이 그려지기 전에 드러날 곳이다.
+    follow: 0.15,
+    bands: 4, // WebGL을 못 쓸 때: 화면을 가로 띠로 나눠 2D 캔버스에 한 장면에 하나씩 돌아가며 그린다.
     nodes: 0, // 이 그림은 연결선 없이 기호만 그린다.
     linkTolerance: 0.12,
     signalTime: 9,
@@ -379,8 +382,11 @@ async function drawWithGlyphs(host) {
 
   const canvas = document.createElement('canvas');
   const look = { ...GLYPHS, signal: (x) => x, ...ARTWORKS[host.dataset.glyphs] };
-  // 띠로 나눠 그리는 그림과 모양이 바뀌는 그림은 2D 캔버스 그대로 쓴다.
-  const sprites = !look.bands && !look.live ? createSprites(canvas) : null;
+  // 모양이 바뀌는 그림은 2D 캔버스 그대로 쓴다.
+  const sprites = !look.live ? createSprites(canvas) : null;
+  if (sprites) look.bands = 0;
+  const frameBox = sprites && look.follow ? host.parentElement : null; // 그림이 비쳐 보이는 틀. 이 크기만큼만 그린다.
+  const pane = { x: 0, y: 0, width: 0, height: 0 }; // 지금 캔버스가 덮고 있는 자리(그림 안의 px)
   const context = sprites ? null : canvas.getContext('2d');
   let stamps = new Float32Array(0); // sprites에 넘길 이번 장면의 기호들
   // 좌우로 뒤집은 그림은 읽을 때 뒤집고 캔버스는 바로 세워, 글자가 거꾸로 보이지 않게 한다.
@@ -406,8 +412,14 @@ async function drawWithGlyphs(host) {
     // 아주 큰 화면에서도 버거워지지 않게 캔버스 전체 픽셀 수에 한도를 둔다.
     // 모바일에서는 2배까지, 큰 그림은 500만 픽셀까지만 그린다. 3배 화면을 그대로 채우면 스크롤이 끊긴다.
     ratio = Math.min(window.devicePixelRatio || 1, compact.matches ? 2 : Infinity, Math.sqrt((compact.matches ? 5e6 : 12e6) / (width * height)));
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    pane.width = frameBox ? Math.min(width, frameBox.clientWidth) : width;
+    pane.height = frameBox ? Math.min(height, Math.ceil(frameBox.clientHeight * (1 + look.follow * 2))) : height;
+    canvas.width = Math.round(pane.width * ratio);
+    canvas.height = Math.round(pane.height * ratio);
+    if (frameBox) {
+      canvas.style.width = `${pane.width}px`;
+      canvas.style.height = `${pane.height}px`;
+    }
 
     const cols = Math.floor(width / cellWidth);
     const rows = Math.floor(height / cellHeight);
@@ -584,6 +596,14 @@ async function drawWithGlyphs(host) {
     });
   }
 
+  // 틀에 보이는 곳이 캔버스 가장자리에 다가가면 참. 제때 다시 그려 빈 곳이 드러나지 않게 한다.
+  function leaving() {
+    const top = frameBox.getBoundingClientRect().top - host.getBoundingClientRect().top;
+    const spare = frameBox.clientHeight * look.follow * 0.4;
+    return (pane.y > 0 && top < pane.y + spare)
+      || (pane.y + pane.height < height && top + frameBox.clientHeight > pane.y + pane.height - spare);
+  }
+
   // whole: 화면 밖까지 전부 그린다. bands 그림은 스크롤할 때 드러날 곳이 미리 그려져 있어야 한다.
   function draw(seconds, whole = false) {
     const box = host.getBoundingClientRect();
@@ -595,8 +615,19 @@ async function drawWithGlyphs(host) {
     const all = look.bands && whole;
     let top = all ? 0 : -box.top - 20;
     let bottom = all ? height : window.innerHeight - box.top + 20;
-    const left = all ? 0 : -box.left - 20;
-    const right = all ? width : window.innerWidth - box.left + 20;
+    let left = all ? 0 : -box.left - 20;
+    let right = all ? width : window.innerWidth - box.left + 20;
+    if (frameBox) {
+      const view = frameBox.getBoundingClientRect();
+      const within = (value, max) => Math.min(Math.max(value, 0), Math.max(0, max));
+      pane.x = within(view.left - box.left, width - pane.width);
+      pane.y = within(view.top - box.top - (pane.height - view.height) / 2, height - pane.height);
+      canvas.style.translate = `${pane.x}px ${pane.y}px`;
+      left = pane.x - size;
+      right = pane.x + pane.width + size;
+      top = pane.y - size;
+      bottom = pane.y + pane.height + size;
+    }
 
     let total = 0;
     context?.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -697,8 +728,8 @@ async function drawWithGlyphs(host) {
       const alpha = Math.min(1, look.opacity[0] + cell.level * (look.opacity[1] - look.opacity[0]) + wave * 0.08 * look.noise + lit * 0.4 + touch * 0.4);
       const scale = size * (1 + lit * 0.25);
       if (sprites) {
-        stamps[total] = x;
-        stamps[total + 1] = y;
+        stamps[total] = x - pane.x;
+        stamps[total + 1] = y - pane.y;
         stamps[total + 2] = scale;
         stamps[total + 3] = glyph;
         stamps[total + 4] = Math.max(0, alpha);
@@ -709,7 +740,7 @@ async function drawWithGlyphs(host) {
       context.drawImage(atlas, glyph * tile, 0, tile, tile, x - scale / 2, y - scale / 2, scale, scale);
     }
 
-    if (sprites) sprites.draw(stamps, total / 5, width, height);
+    if (sprites) sprites.draw(stamps, total / 5, pane.width, pane.height);
 
     // 선은 평소의 것과 신호가 지나는 것, 두 묶음으로 한꺼번에 긋는다.
     const calm = sprites ? [] : new Path2D();
@@ -722,7 +753,7 @@ async function drawWithGlyphs(host) {
       if (look.live && (light[middle] < 0.07 || Math.abs(a.level - b.level) > look.linkTolerance)) continue;
       const line = Math.max(a.lit, b.lit) > 0.35 ? bright : calm;
       if (sprites) {
-        line.push(a.drawnX, a.drawnY, b.drawnX, b.drawnY);
+        line.push(a.drawnX - pane.x, a.drawnY - pane.y, b.drawnX - pane.x, b.drawnY - pane.y);
         continue;
       }
       line.moveTo(a.drawnX, a.drawnY);
@@ -731,8 +762,8 @@ async function drawWithGlyphs(host) {
     if (sprites) {
       // WebGL의 선은 1px이라, 그보다 가늘어야 하는 만큼은 옅게 한다.
       const thin = Math.min(1, look.linkWidth * ratio);
-      sprites.lines(calm, look.linkOpacity * thin, width, height);
-      sprites.lines(bright, Math.min(1, look.linkOpacity * 1.4 * thin * 1.3), width, height);
+      sprites.lines(calm, look.linkOpacity * thin, pane.width, pane.height);
+      sprites.lines(bright, Math.min(1, look.linkOpacity * 1.4 * thin * 1.3), pane.width, pane.height);
       return;
     }
     context.strokeStyle = '#fff';
@@ -761,7 +792,7 @@ async function drawWithGlyphs(host) {
       return;
     }
     requestAnimationFrame(frame);
-    if (!look.bands && now - previous < 1000 / (compact.matches ? Math.min(COMPACT_FPS, look.fps) : look.fps) - 4) return; // bands 그림은 매 장면 한 띠씩
+    if (!look.bands && now - previous < 1000 / (compact.matches ? Math.min(COMPACT_FPS, look.fps) : look.fps) - 4 && !(frameBox && leaving())) return; // bands 그림은 매 장면 한 띠씩
     previous = now;
     pointer.power += (pointer.target - pointer.power) * 0.12;
     pointer.x += ((pointer.nextX ?? 0) - pointer.x) * 0.3;
@@ -793,11 +824,15 @@ async function drawWithGlyphs(host) {
   }, { threshold: [0, 0.001] });
   for (const section of sections) watcher.observe(section);
   draw(performance.now() / 1000, true);
-  new ResizeObserver(() => {
-    if (host.clientWidth === width && host.clientHeight === height) return; // 지켜보기 시작할 때도 불리므로 두 번 만들지 않는다.
+  let framed = frameBox?.clientHeight;
+  const sizes = new ResizeObserver(() => {
+    if (host.clientWidth === width && host.clientHeight === height && frameBox?.clientHeight === framed) return; // 지켜보기 시작할 때도 불리므로 두 번 만들지 않는다.
+    framed = frameBox?.clientHeight;
     build();
     draw(performance.now() / 1000, true);
-  }).observe(host);
+  });
+  sizes.observe(host);
+  if (frameBox) sizes.observe(frameBox);
   stillness.addEventListener('change', start);
 }
 
