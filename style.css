@@ -49,6 +49,10 @@ p {
   overflow: hidden;
 }
 
+html:not(.is-paged) .pages__view {
+  overflow: clip; /* hidden이면 안의 sticky(.hold__pin)가 동작하지 않는다. */
+}
+
 .pages__track {
   position: relative;
   isolation: isolate;
@@ -276,6 +280,57 @@ main section {
   height: auto;
   opacity: var(--fade, 1); /* main.js가 data-fade에 따라 바꾼다. */
   pointer-events: none;
+}
+
+/* 여러 장이 함께 쓰는 그림(data-span)의 자리. main.js가 감싼다. 세로 스크롤에서는 .hold__pin이
+   화면 위에 붙어 있어 그림이 멈춰 보인다. */
+.hold {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  pointer-events: none;
+}
+
+html:not(.is-paged) .hold {
+  height: var(--length); /* main.js가 잰다. */
+}
+
+.hold__pin {
+  position: sticky;
+  top: 0;
+  height: 0;
+}
+
+/* 모바일에서 화면 위에 붙어 있는 타이틀. 글은 이 밑으로 지나가며 사라진다. */
+.hold--title {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  html:not(.is-paged) .hold--title {
+    display: block;
+    z-index: 3;
+  }
+
+  .hold__title::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% + 24px);
+    z-index: -1;
+    opacity: var(--veil, 0);
+    background: linear-gradient(var(--color-paper) calc(100% - 24px), rgb(244 231 205 / 0));
+  }
+
+  .hold__title {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(32px, 7 * var(--vh), 72px) 24px 8px;
+  }
+
+  html:not(.is-paged) .sheet > header.is-held {
+    opacity: 0;
+  }
 }
 
 /* 여러 장이 함께 쓰는 타이틀. 첫 장의 것이 화면에 멈춰 있고 나머지는 숨긴다. */

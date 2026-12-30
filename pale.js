@@ -73,7 +73,7 @@
     width = section.clientWidth;
     height = section.clientHeight;
     if (!width || !height) return;
-    ratio = Math.min(devicePixelRatio || 1, 2);
+    ratio = Math.min(matchMedia('(max-width: 960px)').matches ? 1.5 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     dot = { x: width * (width < 960 ? 0.6 : 0.64), y: height * (width < 960 ? 0.8 : 0.52) }; // 좁은 화면은 문구 아래에 둔다.

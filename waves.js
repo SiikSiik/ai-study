@@ -131,7 +131,7 @@
   }
 
   function resize() {
-    ratio = Math.min(2, window.devicePixelRatio || 1);
+    ratio = Math.min(matchMedia('(max-width: 960px)').matches ? 1.5 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.round(holder.clientWidth * ratio);
     canvas.height = Math.round(holder.clientHeight * ratio);
     glow.width = Math.round(holder.clientWidth / 5);

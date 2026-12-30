@@ -342,11 +342,13 @@ function updateScene(scene, width, height) {
 
 // ---------- 가로 넘기기 ----------
 // 인트로 다음 섹션까지는 위아래로, 그 뒤로는 아래로 스크롤해도 옆으로 넘어간다.
-// 화면이 너무 낮아 내용이 한 장에 안 들어가거나 '동작 줄이기'를 켰으면 평범한 세로 스크롤이 된다.
+// 모바일이거나, 화면이 너무 낮아 내용이 한 장에 안 들어가거나, '동작 줄이기'를 켰으면 평범한 세로 스크롤이 된다.
+// 터치 스크롤에 맞춰 옆으로 옮기면 한 박자 늦어 끊겨 보이고, 스냅은 손가락의 흐름을 장마다 멈추게 한다.
 const pages = document.querySelector('.pages');
 const track = pages.querySelector('.pages__track');
 const pageCount = track.querySelectorAll('section').length;
 const tallEnough = window.matchMedia('(min-height: 540px)');
+const narrow = window.matchMedia('(max-width: 960px)'); // style.css의 모바일 기준과 같다.
 
 track.style.setProperty('--pages', pageCount);
 // 마지막 한 칸은 .story가 오른쪽에서 밀려 들어오는 자리다.
@@ -380,6 +382,23 @@ const layers = [...document.querySelectorAll('[data-parallax]')].map((element) =
   riseFrom: Number(element.dataset.riseFrom ?? 0),
 }));
 
+// 세로 스크롤에서 함께 쓰는 그림을 멈춰 두는 일은 CSS의 sticky에 맡긴다. 스크립트로 붙잡으면
+// 터치 스크롤보다 한 박자 늦어 그림이 떨린다.
+const holds = []; // 장마다 높이가 조금씩 달라도 맞게, 붙어 있을 길이를 실제 섹션 위치로 잰다.
+for (const layer of layers) {
+  const { element, section, span } = layer;
+  if (span < 2) continue;
+  const hold = document.createElement('div');
+  hold.className = 'hold';
+  layer.hold = hold;
+  holds.push({ hold, section, count: span });
+  const pin = document.createElement('div');
+  pin.className = 'hold__pin';
+  element.replaceWith(hold);
+  hold.append(pin);
+  pin.append(element);
+}
+
 // ---------- 타이틀 고정 ----------
 // <header data-pin="2">는 같은 타이틀을 쓰는 섹션 두 장을 넘기는 동안 화면에 멈춰 있다.
 // 뒤 섹션의 똑같은 타이틀은 가로 넘기기일 때 숨긴다. 마지막 장이 지나가면 함께 넘어간다.
@@ -391,8 +410,35 @@ const pinnedHeaders = [...document.querySelectorAll('header[data-pin]')].map((he
   for (const next of allSheets.slice(first + 1, first + count)) {
     next.querySelector('header').classList.add('is-covered');
   }
-  return { header, section, count };
+
+  // 모바일에서는 사본을 화면 위에 붙여 두고 내용만 그 밑으로 지나가게 한다. 원래 타이틀은 자리만 지킨다.
+  header.classList.add('is-held');
+  for (const next of allSheets.slice(first + 1, first + count)) next.querySelector('header').classList.add('is-held');
+  const hold = document.createElement('div');
+  hold.className = 'hold hold--title';
+  hold.setAttribute('aria-hidden', 'true'); // 화면 낭독기는 원래 타이틀을 읽는다.
+  const copy = document.createElement('div');
+  copy.className = 'hold__title';
+  copy.append(...[...header.children].map((child) => child.cloneNode(true)));
+  for (const child of copy.children) child.removeAttribute('id');
+  const pin = document.createElement('div');
+  pin.className = 'hold__pin';
+  pin.append(copy);
+  hold.append(pin);
+  section.append(hold);
+  holds.push({ hold, section, count });
+  return { header, section, count, copy };
 });
+
+function measureHolds() {
+  for (const { hold, section, count } of holds) {
+    const last = allSheets[allSheets.indexOf(section) + count - 1];
+    hold.style.setProperty('--length', `${last.offsetTop - section.offsetTop}px`);
+  }
+}
+const holdSizes = new ResizeObserver(measureHolds);
+for (const sheet of allSheets) holdSizes.observe(sheet);
+measureHolds();
 
 let updateQueued = false;
 
@@ -502,7 +548,7 @@ function updateBar() {
 
 function updateScroll() {
   updateQueued = false;
-  const paged = tallEnough.matches && !reducedMotion.matches;
+  const paged = tallEnough.matches && !reducedMotion.matches && !narrow.matches;
   document.documentElement.classList.toggle('is-paged', paged);
 
   const ratio = window.devicePixelRatio || 1;
@@ -533,6 +579,10 @@ function updateScroll() {
   asks.querySelector('.asks__pin').classList.toggle('is-ink', ink.top < middle && ink.bottom > middle);
   const claude = asks.querySelector('.ask--claude').getBoundingClientRect();
   asks.querySelector('.asks__pin').classList.toggle('is-claude', claude.top < middle && claude.bottom > middle);
+  // 모바일은 장 사이에서도 멈출 수 있어, 지나가는 글과 겹치지 않게 그동안 제목을 흐려 둔다.
+  const offset = Math.min(...[...asks.querySelectorAll(':scope > .ask')].map((ask) => Math.abs(ask.getBoundingClientRect().top)));
+  asks.querySelector('.asks__title').style.opacity = narrow.matches && !reducedMotion.matches && asks.getBoundingClientRect().top < 0
+    ? clamp(1.5 - offset / (height * 0.06), 0, 1).toFixed(3) : '';
   // 이름은 스크롤이 움직이기 시작하자마자 가는 방향의 것으로 바꾼다.
   const answerTop = claude.top; // Claude 화면의 위치. GPT 화면은 그 바로 아래에 있다.
   const down = answerTop < lastAnswerTop;
@@ -553,24 +603,27 @@ function updateScroll() {
   entering = 0;
   for (const scene of scenes) updateScene(scene, width, height); // 문서 순서, 곧 위에서 아래 순서
 
-  for (const { header, section, count } of pinnedHeaders) {
+  for (const { header, section, count, copy } of pinnedHeaders) {
     const held = clamp(-section.getBoundingClientRect().left, 0, (count - 1) * width);
     header.style.translate = paged ? `${held}px 0` : '';
+    // 모바일 타이틀의 가림막은 화면 위에 붙은 뒤에만 나타나, 첫 줄과 그림을 가리지 않는다.
+    copy.style.setProperty('--veil', paged ? 0 : clamp(-section.getBoundingClientRect().top / 32, 0, 1).toFixed(3));
   }
 
-  for (const { element, section, speed, fade, span, rise, riseFrom } of layers) {
+  for (const { element, section, speed, fade, span, rise, riseFrom, hold } of layers) {
     const box = section.getBoundingClientRect();
 
     if (reducedMotion.matches) {
       element.style.translate = '';
     } else {
-      const shift = (start, size, screen) => {
-        const held = clamp(-start, 0, (span - 1) * size);
-        const rest = clamp(-start, -screen, span * size) - held;
-        return snapToPixel(held + rest * speed);
+      const sticky = !paged && hold;
+      const shift = (start, size, screen, length = (span - 1) * size) => {
+        const held = clamp(-start, 0, length);
+        const rest = clamp(-start, -screen, length + size) - held;
+        return snapToPixel((sticky ? 0 : held) + rest * speed);
       };
       const x = shift(box.left, width, width);
-      let y = shift(box.top, box.height, height);
+      let y = shift(box.top, box.height, height, sticky ? hold.offsetHeight : undefined);
       if (rise && span > 1) {
         const passed = paged ? -box.left / ((span - 1) * width) : -box.top / ((span - 1) * box.height);
         y -= snapToPixel(clamp((passed - riseFrom) / (1 - riseFrom), 0, 1) * rise * element.offsetWidth);
@@ -601,7 +654,8 @@ function queueUpdate() {
 }
 
 window.addEventListener('scroll', queueUpdate, { passive: true });
-window.addEventListener('scroll', () => { updateFinale(); updateBar(); }, { passive: true });
+// 모바일에서는 같은 계산을 두 번 하지 않는다.
+window.addEventListener('scroll', () => { if (!narrow.matches) { updateFinale(); updateBar(); } }, { passive: true });
 window.addEventListener('resize', queueUpdate);
 reducedMotion.addEventListener('change', queueUpdate);
 updateScroll();

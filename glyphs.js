@@ -162,6 +162,8 @@ const ARTWORKS = {
 };
 
 const stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
+const compact = window.matchMedia('(max-width: 960px)');
+const COMPACT_FPS = 20; // 모바일에서 기호를 다시 그리는 횟수(초당)
 const pointer = { x: 0, y: 0, power: 0, target: 0 };
 
 window.addEventListener('pointermove', (event) => {
@@ -401,7 +403,8 @@ async function drawWithGlyphs(host) {
     cellWidth = Math.max(look.minCell, look.cell[0] * unit);
     cellHeight = cellWidth * (look.cell[1] / look.cell[0]);
     // 아주 큰 화면에서도 버거워지지 않게 캔버스 전체 픽셀 수에 한도를 둔다.
-    ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(12e6 / (width * height)));
+    // 모바일에서는 2배까지, 큰 그림은 500만 픽셀까지만 그린다. 3배 화면을 그대로 채우면 스크롤이 끊긴다.
+    ratio = Math.min(window.devicePixelRatio || 1, compact.matches ? 2 : Infinity, Math.sqrt((compact.matches ? 5e6 : 12e6) / (width * height)));
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
 
@@ -756,7 +759,7 @@ async function drawWithGlyphs(host) {
       return;
     }
     requestAnimationFrame(frame);
-    if (!look.bands && now - previous < 1000 / look.fps - 4) return; // bands 그림은 매 장면 한 띠씩
+    if (!look.bands && now - previous < 1000 / (compact.matches ? Math.min(COMPACT_FPS, look.fps) : look.fps) - 4) return; // bands 그림은 매 장면 한 띠씩
     previous = now;
     pointer.power += (pointer.target - pointer.power) * 0.12;
     pointer.x += ((pointer.nextX ?? 0) - pointer.x) * 0.3;

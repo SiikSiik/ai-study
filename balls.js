@@ -74,7 +74,7 @@
     width = section.clientWidth;
     height = section.clientHeight;
     if (!width || !height) return;
-    ratio = Math.min(2, window.devicePixelRatio || 1);
+    ratio = Math.min(matchMedia('(max-width: 960px)').matches ? 1.5 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
 
